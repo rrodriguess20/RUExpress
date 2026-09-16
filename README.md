@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./docs/assets/logo.png" alt="Logo RU Express" width="140"/>
+  <img src="./docs/assets/logo.jpeg" alt="Logo RU Express" width="140"/>
 </p>
 
 <h1 align="center">RU Express</h1>
