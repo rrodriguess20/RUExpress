@@ -1,13 +1,17 @@
-GET    /api/cardapio
-GET    /api/blocos
-POST   /api/reservas
-PUT    /api/reservas/{id}
-DELETE /api/reservas/{id}
-
-POST   /api/validacao/qr-code
-POST   /api/encaixes
-
-PUT    /api/cardapio
-PUT    /api/configuracao
-
-GET    /api/indicadores
+Perfil	Método	Rota	RF
+Aluno	GET	    /api/aluno/cardapio?data=YYYY-MM-DD	RF001
+Aluno	GET	    /api/aluno/blocos?data=YYYY-MM-DD	RF002/RF003
+Aluno	GET	    /api/aluno/blocos/estimativa-espera?data=&blocoId=	RF011
+Aluno	POST	/api/aluno/reservas	RF004-RF007
+Aluno	PUT	    /api/aluno/reservas/trocar-bloco	RF009
+Aluno	POST	/api/aluno/reservas/cancelar	RF010
+Cozinha	POST	/api/auth/login	RF012
+Cozinha	PUT	    /api/cozinha/cardapio	RF020
+Cozinha	POST	/api/cozinha/configuracao	RF021
+Cozinha	GET	    /api/cozinha/blocos	RF017
+Cozinha	GET	    /api/cozinha/encaixes	RF018
+Cozinha/Portaria	POST	/api/cozinha/encaixes	RF019
+Cozinha	POST	/api/cozinha/zerar-dia	RF022
+Cozinha	GET	    /api/cozinha/indicadores	RF023
+Portaria	    POST	/api/portaria/validar	RF013/RF014/RF015
+Portaria	    POST	/api/portaria/confirmar
