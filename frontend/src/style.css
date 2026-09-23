@@ -1,0 +1,41 @@
+/* =========================
+   RU EXPRESS - GLOBAL
+   ========================= */
+
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+
+  --green-dark: #465a2c;
+  --green-medium: #7b8f3a;
+  --yellow: #e19823;
+
+  --background: #f7f6f0;
+  --white: #ffffff;
+
+  --text-dark: #20271a;
+  --text-muted: #6b6f65;
+
+  --border: #d7d9d2;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text-dark);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
