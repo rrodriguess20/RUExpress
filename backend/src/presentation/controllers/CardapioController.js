@@ -1,29 +1,34 @@
 'use strict';
 
-class CardapioController {
-  /** @param {import('../../application/CardapioService').CardapioService} cardapioService */
-  constructor(cardapioService) {
-    this.cardapioService = cardapioService;
+const { respostaOk } = require('../utils/respostaPadrao');
 
+/**
+ * Controller de cardapio.
+ * Endpoints ainda sem a camada de Aplicacao/Dominio: cada metodo so
+ * confirma que recebeu a requisicao corretamente.
+ */
+class CardapioController {
+  constructor() {
     this.obter = this.obter.bind(this);
     this.editar = this.editar.bind(this);
   }
 
-  async obter(req, res, next) {
-    try {
-      const data = req.query.data;
-      const cardapio = await this.cardapioService.obterCardapioDoDia(data);
-      if (!cardapio) return res.status(404).json({ erro: 'Cardapio do dia ainda nao definido' });
-      res.json(cardapio);
-    } catch (err) { next(err); }
+  /** RF001 - exibir o cardapio do dia */
+  obter(req, res) {
+    respostaOk(res, {
+      rf: 'RF001',
+      mensagem: 'Endpoint de consulta do cardapio do dia esta funcionando.',
+      entrada: { data: req.query.data },
+    });
   }
 
-  async editar(req, res, next) {
-    try {
-      const { data, itens, opcaoVegetariana } = req.body;
-      const cardapio = await this.cardapioService.editarCardapio(data, { itens, opcaoVegetariana });
-      res.json(cardapio);
-    } catch (err) { next(err); }
+  /** RF020 - editar o cardapio do dia (itens e opcao vegetariana) */
+  editar(req, res) {
+    respostaOk(res, {
+      rf: 'RF020',
+      mensagem: 'Endpoint de edicao do cardapio do dia esta funcionando.',
+      entrada: req.body,
+    });
   }
 }
 

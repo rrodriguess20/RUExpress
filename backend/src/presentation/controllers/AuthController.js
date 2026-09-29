@@ -1,19 +1,19 @@
 'use strict';
 
+const { config } = require('../../config');
+
 class AuthController {
-  /** @param {import('../../application/AuthService').AuthService} authService */
-  constructor(authService) {
-    this.authService = authService;
+  constructor() {
     this.login = this.login.bind(this);
   }
 
-  /** RF012 */
-  async login(req, res, next) {
-    try {
-      const { senha } = req.body;
-      await this.authService.autenticar(senha);
-      res.json({ autenticado: true });
-    } catch (err) { next(err); }
+  /** RF012 - autenticacao da cozinha/portaria (comparacao simples, sem hash ainda) */
+  login(req, res) {
+    const { senha } = req.body;
+    if (senha !== config.cozinhaSenha) {
+      return res.status(401).json({ status: 'ERRO', mensagem: 'Senha incorreta.' });
+    }
+    res.json({ status: 'OK', mensagem: 'Autenticado com sucesso.', autenticado: true });
   }
 }
 
