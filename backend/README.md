@@ -99,3 +99,32 @@ Servidor RU Express (esqueleto da API) rodando em http://localhost:3000
 | Portaria | POST | `/api/portaria/confirmar` | RF016 |
 
 Rotas de `cozinha` e `portaria` exigem o header `x-cozinha-senha`.
+
+Requisitos funcionais (casos de uso)
+
+	Aluno
+		[RF001] - Exibir o cardápio do dia
+		[RF002] - Exibir a grade de blocos do dia com horário e vagas restantes por bloco.
+		[RF003] - Visualizar estado de cada bloco
+		[RF004] - Permitir reservar um bloco informando nome e tipo de refeição
+		[RF005] - Impedir reserva em bloco lotado ou já encerrado
+		[RF006] - Limitar o aluno a uma reserva ativa por dia de serviço
+		[RF007] - Gerar e exibir passe com QR Code contendo o código única da reserva
+		[RF008] - Exibir contagem regressiva até a janela e o intervalo de entrada válido
+		[RF009] - Permitir trocar de bloco enquanto houver vaga e o bloco não estiver encerrado
+		[RF010] - Permitir cancelar a reserva
+		[RF011] - Estimar o tempo de espera pela ocupação do bloco
+
+	Portaria / Cozinha
+		[RF012] - Exigir senha para acessar o painel da cozinha.
+		[RF013] - Permissão da câmera para ler QR Code.
+		[RF014] - Aceitar entrada manual do código gerado.
+		[RF015] - Responder validação do código com estado do código / QR Code.
+		[RF016] - Ao liberar aluno, marcar como confirmado
+		[RF017] - Exibir a ocupação em tempo real de cada bloco
+		[RF018] - Contabilizar encaixes disponíveis a partir de janelas encerradas
+		[RF019] - Permitir conceder encaixe
+		[RF020] - Editar o cardápio do dia, incluindo opção vegetariana
+		[RF021] - Editar horário de abertura, duração do bloco, quantidade de blocos e vagas por bloco
+		[RF022] - Zerar / Limpeza do dia
+		[RF023] - Exibir indicadores agregados do dia: total reservado, total validade e encaixes
