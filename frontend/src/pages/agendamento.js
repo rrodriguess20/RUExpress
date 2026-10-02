@@ -9,6 +9,14 @@ const selectedTime = document.querySelector('#selected-time')
 const confirmButton = document.querySelector('#confirm-button')
 const message = document.querySelector('#schedule-message')
 
+// Usuário que fez login
+const currentUser = sessionStorage.getItem('currentUser')
+
+// Se alguém tentar acessar a página sem passar pelo login
+if (!currentUser) {
+  window.location.href = '/index.html'
+}
+
 let selectedSlot = null
 
 const today = new Date()
@@ -60,7 +68,10 @@ confirmButton.addEventListener('click', async () => {
       body: JSON.stringify({
         data: apiDate,
         blocoId: selectedSlot.dataset.id,
-        nomeAluno: 'Estudante',
+
+        // Por enquanto usamos matrícula/e-mail como identificação
+        nomeAluno: currentUser,
+
         tipoRefeicao: 'almoco'
       })
     })
@@ -77,11 +88,16 @@ confirmButton.addEventListener('click', async () => {
       data: apiDate,
       blocoId: selectedSlot.dataset.id,
       horario: selectedSlot.dataset.time,
-      tipoRefeicao: 'almoco'
+      tipoRefeicao: 'almoco',
+      usuario: currentUser
     }
 
+    // Cada usuário recebe sua própria chave de reserva
+    const reservationKey =
+      `ruExpressReservation_${currentUser}`
+
     localStorage.setItem(
-      'ruExpressReservation',
+      reservationKey,
       JSON.stringify(reservation)
     )
 

@@ -10,7 +10,15 @@ const reservation = document.querySelector('#reservation')
 const scheduleButton = document.querySelector('#schedule-button')
 const qrButton = document.querySelector('#qr-button')
 
-// Dados temporários até existir identificação do aluno pela API
+// Usuário atualmente logado
+const currentUser = sessionStorage.getItem('currentUser')
+
+// Se acessar a Home sem passar pelo login
+if (!currentUser) {
+  window.location.href = '/index.html'
+}
+
+// Dados temporários até existir identificação real do aluno pela API
 const student = {
   name: 'Estudante'
 }
@@ -24,9 +32,15 @@ currentDate.textContent = today.toLocaleDateString('pt-BR', {
   month: 'long'
 })
 
-// Recupera a reserva salva pela tela de agendamento
+// Recupera somente a reserva do usuário atualmente logado
 function getReservation() {
-  const savedReservation = localStorage.getItem('ruExpressReservation')
+  if (!currentUser) {
+    return null
+  }
+
+  const reservationKey = `ruExpressReservation_${currentUser}`
+
+  const savedReservation = localStorage.getItem(reservationKey)
 
   if (!savedReservation) {
     return null
@@ -37,7 +51,7 @@ function getReservation() {
   } catch (error) {
     console.error('Erro ao carregar reserva:', error)
 
-    localStorage.removeItem('ruExpressReservation')
+    localStorage.removeItem(reservationKey)
 
     return null
   }
@@ -64,7 +78,6 @@ function updateReservationTime(time) {
     return
   }
 
-  // Procura o horário já existente no card da reserva
   const reservationTime =
     reservation.querySelector('[data-reservation-time]') ||
     reservation.querySelector('.reservation-time')
@@ -74,8 +87,6 @@ function updateReservationTime(time) {
     return
   }
 
-  // Caso o HTML ainda não tenha um elemento específico para o horário,
-  // procura algum elemento que contenha um horário no formato 00:00 - 00:00
   const elements = reservation.querySelectorAll(
     'strong, span, p, h2, h3'
   )
