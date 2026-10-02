@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta
+      name="description"
+      content="Painel do estudante - RU Express"
+    />
+
+    <title>RU Express | Início</title>
+  </head>
+
+  <body>
+    <div class="app-layout">
+
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <img src="/images/logo.jpeg" alt="RU Express" />
+        </div>
+
+        <nav class="navigation">
+          <a href="/home.html" class="nav-item active">
+            <span class="nav-icon">⌂</span>
+            <span>Início</span>
+          </a>
+
+          <a href="#" class="nav-item">
+            <span class="nav-icon">◷</span>
+            <span>Histórico</span>
+          </a>
+
+          <a href="#" class="nav-item">
+            <span class="nav-icon">○</span>
+            <span>Perfil</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="home">
+
+        <header class="home-header">
+          <div>
+            <p class="header-label">RU Express</p>
+            <h1>
+              Olá, <span id="student-name">Estudante</span>!
+            </h1>
+            <p class="header-description">
+              Confira sua refeição de hoje.
+            </p>
+          </div>
+
+          <div class="profile-avatar" aria-hidden="true">
+            E
+          </div>
+        </header>
+
+        <section class="meal-section">
+          <div class="section-heading">
+            <div>
+              <p class="section-label">Hoje</p>
+              <h2>Sua refeição</h2>
+            </div>
+
+            <span class="date" id="current-date"></span>
+          </div>
+
+          <!-- ESTADO: SEM AGENDAMENTO -->
+          <article id="no-reservation" class="meal-card">
+            <div class="meal-card-content">
+              <span class="meal-icon">🍽️</span>
+
+              <div>
+                <span class="status-badge warning">
+                  Não agendado
+                </span>
+
+                <h3>Você ainda não agendou sua refeição.</h3>
+
+                <p>
+                  Escolha um horário disponível e garanta
+                  sua refeição no Restaurante Universitário.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="primary-button"
+              id="schedule-button"
+            >
+              Agendar Refeição
+              <span>→</span>
+            </button>
+          </article>
+
+          <!-- ESTADO: COM AGENDAMENTO -->
+          <article
+            id="reservation"
+            class="meal-card reservation-card hidden"
+          >
+            <div class="meal-card-content">
+              <span class="meal-icon">✓</span>
+
+              <div>
+                <span class="status-badge success">
+                  Refeição agendada
+                </span>
+
+                <h3>Sua refeição está confirmada!</h3>
+
+                <p>
+                  Refeição agendada para
+                  <strong id="reservation-time">
+                    11:30 - 12:00
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="primary-button"
+              id="qr-button"
+            >
+              Acessar QR Code / Fazer Check-in
+              <span>→</span>
+            </button>
+          </article>
+        </section>
+
+        <section class="quick-actions">
+          <h2>Acesso rápido</h2>
+
+          <div class="actions-grid">
+
+            <button class="action-card" type="button">
+              <span class="action-icon">▣</span>
+
+              <span>
+                <strong>Cardápio</strong>
+                <small>Confira a refeição de hoje</small>
+              </span>
+            </button>
+
+            <button class="action-card" type="button">
+              <span class="action-icon">◷</span>
+
+              <span>
+                <strong>Histórico</strong>
+                <small>Veja suas refeições anteriores</small>
+              </span>
+            </button>
+
+          </div>
+        </section>
+
+      </main>
+
+      <nav class="mobile-navigation">
+        <a href="/home.html" class="mobile-nav-item active">
+          <span>⌂</span>
+          <small>Início</small>
+        </a>
+
+        <a href="#" class="mobile-nav-item">
+          <span>◷</span>
+          <small>Histórico</small>
+        </a>
+
+        <a href="#" class="mobile-nav-item">
+          <span>○</span>
+          <small>Perfil</small>
+        </a>
+      </nav>
+
+    </div>
+
+    <script type="module" src="/src/pages/home.js"></script>
+  </body>
+</html>
