@@ -15,10 +15,6 @@ const student = {
   name: 'Estudante'
 }
 
-// false = sem agendamento
-// true = com agendamento
-const hasReservation = true
-
 studentName.textContent = student.name
 
 const today = new Date()
@@ -28,10 +24,34 @@ currentDate.textContent = today.toLocaleDateString('pt-BR', {
   month: 'long'
 })
 
+// Recupera a reserva salva pela tela de agendamento
+function getReservation() {
+  const savedReservation = localStorage.getItem('ruExpressReservation')
+
+  if (!savedReservation) {
+    return null
+  }
+
+  try {
+    return JSON.parse(savedReservation)
+  } catch (error) {
+    console.error('Erro ao carregar reserva:', error)
+
+    localStorage.removeItem('ruExpressReservation')
+
+    return null
+  }
+}
+
 function renderReservationState() {
-  if (hasReservation) {
+  const savedReservation = getReservation()
+
+  if (savedReservation) {
     noReservation.classList.add('hidden')
     reservation.classList.remove('hidden')
+
+    updateReservationTime(savedReservation.horario)
+
     return
   }
 
@@ -39,12 +59,54 @@ function renderReservationState() {
   reservation.classList.add('hidden')
 }
 
+function updateReservationTime(time) {
+  if (!time) {
+    return
+  }
+
+  // Procura o horário já existente no card da reserva
+  const reservationTime =
+    reservation.querySelector('[data-reservation-time]') ||
+    reservation.querySelector('.reservation-time')
+
+  if (reservationTime) {
+    reservationTime.textContent = time
+    return
+  }
+
+  // Caso o HTML ainda não tenha um elemento específico para o horário,
+  // procura algum elemento que contenha um horário no formato 00:00 - 00:00
+  const elements = reservation.querySelectorAll(
+    'strong, span, p, h2, h3'
+  )
+
+  for (const element of elements) {
+    if (
+      /\d{2}:\d{2}\s*-\s*\d{2}:\d{2}/.test(
+        element.textContent
+      )
+    ) {
+      element.textContent = time
+      return
+    }
+  }
+}
+
 scheduleButton.addEventListener('click', () => {
-  alert('Tela de agendamento será aberta aqui.')
+  window.location.href = '/agendamento.html'
 })
 
 qrButton.addEventListener('click', () => {
-  alert('QR Code da refeição será exibido aqui.')
+  const savedReservation = getReservation()
+
+  if (!savedReservation) {
+    alert('Nenhuma refeição agendada.')
+    return
+  }
+
+  alert(
+    `QR Code da refeição será exibido aqui.\nHorário: ${savedReservation.horario}`
+  )
 })
 
 renderReservationState()

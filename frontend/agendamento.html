@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Agendamento de refeição - RU Express"
+    />
+
+    <title>RU Express | Agendar Refeição</title>
+  </head>
+
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <img src="/images/logo.jpeg" alt="RU Express" />
+        </div>
+
+        <nav class="navigation">
+          <a href="/home.html" class="nav-item">
+            <span class="nav-icon">⌂</span>
+            <span>Início</span>
+          </a>
+
+          <a href="#" class="nav-item">
+            <span class="nav-icon">◷</span>
+            <span>Histórico</span>
+          </a>
+
+          <a href="#" class="nav-item">
+            <span class="nav-icon">○</span>
+            <span>Perfil</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="schedule-page">
+        <a href="/home.html" class="back-link">
+          ← Voltar para o início
+        </a>
+
+        <header class="schedule-header">
+          <p class="header-label">RU Express</p>
+          <h1>Agendar refeição</h1>
+
+          <p>
+            Escolha o melhor horário para realizar sua refeição
+            no Restaurante Universitário.
+          </p>
+        </header>
+
+        <section class="schedule-card">
+          <div class="schedule-info">
+            <div>
+              <span class="section-label">Data</span>
+              <strong id="schedule-date"></strong>
+            </div>
+
+            <div>
+              <span class="section-label">Refeição</span>
+              <strong>Almoço</strong>
+            </div>
+          </div>
+
+          <div class="slots-header">
+            <div>
+              <span class="section-label">Horários</span>
+              <h2>Escolha um bloco</h2>
+            </div>
+
+            <div class="legend">
+              <span class="legend-dot"></span>
+              Disponível
+            </div>
+          </div>
+
+          <div
+            id="schedule-message"
+            class="message hidden"
+          ></div>
+
+          <div class="time-grid">
+            <button
+              class="time-slot"
+              type="button"
+              data-id="bloco-1"
+              data-time="11:00 - 11:30"
+            >
+              <strong>11:00</strong>
+              <span>até 11:30</span>
+              <small>Disponível</small>
+            </button>
+
+            <button
+              class="time-slot"
+              type="button"
+              data-id="bloco-2"
+              data-time="11:30 - 12:00"
+            >
+              <strong>11:30</strong>
+              <span>até 12:00</span>
+              <small>Disponível</small>
+            </button>
+
+            <button
+              class="time-slot"
+              type="button"
+              data-id="bloco-3"
+              data-time="12:00 - 12:30"
+            >
+              <strong>12:00</strong>
+              <span>até 12:30</span>
+              <small>Disponível</small>
+            </button>
+
+            <button
+              class="time-slot"
+              type="button"
+              data-id="bloco-4"
+              data-time="12:30 - 13:00"
+            >
+              <strong>12:30</strong>
+              <span>até 13:00</span>
+              <small>Disponível</small>
+            </button>
+
+            <button
+              class="time-slot unavailable"
+              type="button"
+              disabled
+            >
+              <strong>13:00</strong>
+              <span>até 13:30</span>
+              <small>Lotado</small>
+            </button>
+
+            <button
+              class="time-slot"
+              type="button"
+              data-id="bloco-6"
+              data-time="13:30 - 14:00"
+            >
+              <strong>13:30</strong>
+              <span>até 14:00</span>
+              <small>Disponível</small>
+            </button>
+          </div>
+
+          <div class="selection">
+            <div>
+              <span class="section-label">
+                Horário selecionado
+              </span>
+
+              <strong id="selected-time">
+                Nenhum horário selecionado
+              </strong>
+            </div>
+
+            <button
+              id="confirm-button"
+              class="confirm-button"
+              type="button"
+              disabled
+            >
+              Confirmar agendamento
+              <span>→</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="mobile-navigation">
+        <a href="/home.html" class="mobile-nav-item">
+          <span>⌂</span>
+          <small>Início</small>
+        </a>
+
+        <a href="#" class="mobile-nav-item">
+          <span>◷</span>
+          <small>Histórico</small>
+        </a>
+
+        <a href="#" class="mobile-nav-item">
+          <span>○</span>
+          <small>Perfil</small>
+        </a>
+      </nav>
+    </div>
+
+    <script
+      type="module"
+      src="/src/pages/agendamento.js"
+    ></script>
+  </body>
+</html>
