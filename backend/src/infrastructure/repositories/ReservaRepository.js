@@ -1,0 +1,79 @@
+'use strict';
+
+const { query } = require('../db/pool');
+
+class ReservaRepository {
+  /** RF006 - reserva ativa do usuario para um cardapio (dia) especifico */
+  async buscarAtivaDoUsuarioNoDia(usuarioId, cardapioId) {
+    const r = await query(
+      `SELECT * FROM reservas WHERE usuario_id = $1 AND cardapio_id = $2 AND status = 'CONFIRMADA'`,
+      [usuarioId, cardapioId]
+    );
+    return r.rows[0] || null;
+  }
+
+  /** RF005 - quantas vagas confirmadas um bloco tem num cardapio (dia) especifico */
+  async contarOcupacao(blocoId, cardapioId) {
+    const r = await query(
+      `SELECT COUNT(*) AS total FROM reservas WHERE bloco_id = $1 AND cardapio_id = $2 AND status = 'CONFIRMADA'`,
+      [blocoId, cardapioId]
+    );
+    return Number(r.rows[0].total);
+  }
+
+  /** RF004/RF007/RF019 */
+  async criar({ usuarioId, blocoId, cardapioId, tipoRefeicao, codigoQr, viaEncaixe = false }) {
+    const r = await query(
+      `INSERT INTO reservas (usuario_id, bloco_id, cardapio_id, tipo_refeicao, codigo_qr, via_encaixe)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [usuarioId, blocoId, cardapioId, tipoRefeicao, codigoQr, viaEncaixe]
+    );
+    return r.rows[0];
+  }
+
+  async buscarPorCodigo(codigoQr) {
+    const r = await query('SELECT * FROM reservas WHERE codigo_qr = $1', [codigoQr]);
+    return r.rows[0] || null;
+  }
+
+  async buscarPorId(id) {
+    const r = await query('SELECT * FROM reservas WHERE id = $1', [id]);
+    return r.rows[0] || null;
+  }
+
+  /** RF009 */
+  async trocarBloco(id, novoBlocoId) {
+    const r = await query('UPDATE reservas SET bloco_id = $1 WHERE id = $2 RETURNING *', [novoBlocoId, id]);
+    return r.rows[0];
+  }
+
+  /** RF010 */
+  async cancelar(id) {
+    const r = await query(`UPDATE reservas SET status = 'CANCELADA' WHERE id = $1 RETURNING *`, [id]);
+    return r.rows[0];
+  }
+
+  /** RF023 - indicadores agregados de um cardapio (dia) */
+  async indicadores(cardapioId) {
+    const r = await query(
+      `SELECT
+          COUNT(*) FILTER (WHERE status = 'CONFIRMADA') AS total_reservado,
+          COUNT(*) FILTER (WHERE via_encaixe = true AND status = 'CONFIRMADA') AS total_encaixes
+       FROM reservas WHERE cardapio_id = $1`,
+      [cardapioId]
+    );
+    const checkins = await query(
+      `SELECT COUNT(*) AS total FROM controle_fluxo cf
+         JOIN reservas r ON r.id = cf.reserva_id
+        WHERE r.cardapio_id = $1 AND cf.check_in IS NOT NULL`,
+      [cardapioId]
+    );
+    return {
+      totalReservado: Number(r.rows[0].total_reservado),
+      totalEncaixes: Number(r.rows[0].total_encaixes),
+      totalConfirmadoEntrada: Number(checkins.rows[0].total),
+    };
+  }
+}
+
+module.exports = { ReservaRepository };
