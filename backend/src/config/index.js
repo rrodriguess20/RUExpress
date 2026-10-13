@@ -13,6 +13,10 @@ const config = {
   port: process.env.PORT || 3000,
   cozinhaSenha: process.env.COZINHA_SENHA || 'ru123',
   corsOrigin: process.env.CORS_ORIGIN || '*',
+  // Conexao com o Postgres (Supabase). Veja .env.example para o formato.
+  databaseUrl: process.env.DATABASE_URL,
+  // Supabase exige SSL; deixe true para Supabase e false para Postgres local.
+  dbSsl: (process.env.DB_SSL || 'true') === 'true',
 };
 
 module.exports = { config };
