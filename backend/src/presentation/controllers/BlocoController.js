@@ -1,12 +1,19 @@
 'use strict';
 
-const { respostaOk } = require('../utils/respostaPadrao');
+const { BlocoRepository } = require('../../infrastructure/repositories/BlocoRepository');
+const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
+const { ReservaRepository } = require('../../infrastructure/repositories/ReservaRepository');
 
-/**
- * Controller de blocos de horario, ocupacao e indicadores do dia.
- * Ainda sem a camada de Aplicacao/Dominio: cada metodo so confirma que
- * recebeu a requisicao corretamente.
- */
+const blocoRepository = new BlocoRepository();
+const cardapioRepository = new CardapioRepository();
+const reservaRepository = new ReservaRepository();
+
+/** Um bloco esta "encerrado" quando o horario atual (so hora, sem data) passou do horario_fim */
+function estaEncerrado(bloco, agora = new Date()) {
+  const horaAtual = agora.toTimeString().slice(0, 8);
+  return horaAtual >= bloco.horario_fim;
+}
+
 class BlocoController {
   constructor() {
     this.configurar = this.configurar.bind(this);
@@ -17,60 +24,71 @@ class BlocoController {
     this.indicadores = this.indicadores.bind(this);
   }
 
-  /** RF021 - configurar o dia de servico (horario de abertura, duracao, blocos, vagas) */
-  configurar(req, res) {
-    respostaOk(res, {
-      status: 201,
-      rf: 'RF021',
-      mensagem: 'Endpoint de configuracao do dia esta funcionando.',
-      entrada: req.body,
-    });
+  /**
+   * RF021 - REINTERPRETADO para este schema: blocos_horario sao templates
+   * reutilizaveis todo dia (nao existem "por data"), entao este endpoint
+   * cria um NOVO bloco de horario (ex.: "11h-11h15", 40 vagas), em vez de
+   * configurar blocos so para uma data especifica.
+   */
+  async configurar(req, res, next) {
+    try {
+      const { titulo, horarioInicio, horarioFim, capacidadeMaxima } = req.body;
+      const bloco = await blocoRepository.criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima });
+      res.status(201).json({ status: 'OK', mensagem: 'Bloco de horario criado.', bloco });
+    } catch (err) { next(err); }
   }
 
-  /** RF002/RF003/RF017 - grade de blocos do dia, com horario, vagas e estado */
-  grade(req, res) {
-    respostaOk(res, {
-      rf: 'RF002/RF003/RF017',
-      mensagem: 'Endpoint de grade de blocos esta funcionando.',
-      entrada: { data: req.query.data },
-    });
+  /** RF002/RF003/RF017 - grade de blocos com ocupacao calculada para a data informada */
+  async grade(req, res, next) {
+    try {
+      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      if (!cardapio) {
+        return res.status(404).json({ status: 'ERRO', mensagem: 'Nao ha cardapio (dia) cadastrado para esta data. Cadastre o cardapio primeiro.' });
+      }
+      const blocos = await blocoRepository.listarComOcupacao(cardapio.id);
+      res.json({ status: 'OK', data: req.query.data, blocos });
+    } catch (err) { next(err); }
   }
 
-  /** RF011 - estimativa de tempo de espera de um bloco */
-  estimarEspera(req, res) {
-    respostaOk(res, {
-      rf: 'RF011',
-      mensagem: 'Endpoint de estimativa de espera esta funcionando.',
-      entrada: { data: req.query.data, blocoId: req.query.blocoId },
-    });
+  /** RF011 - estimativa simples de espera a partir da ocupacao atual do bloco */
+  async estimarEspera(req, res, next) {
+    try {
+      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      const ocupadas = await reservaRepository.contarOcupacao(req.query.blocoId, cardapio.id);
+      res.json({ status: 'OK', blocoId: Number(req.query.blocoId), minutosEstimados: Math.ceil(ocupadas * 1.5) });
+    } catch (err) { next(err); }
   }
 
-  /** RF018 - total de encaixes disponiveis a partir de blocos encerrados */
-  encaixesDisponiveis(req, res) {
-    respostaOk(res, {
-      rf: 'RF018',
-      mensagem: 'Endpoint de encaixes disponiveis esta funcionando.',
-      entrada: { data: req.query.data },
-    });
+  /** RF018 - vagas sobrando em blocos ja encerrados (candidatas a encaixe) */
+  async encaixesDisponiveis(req, res, next) {
+    try {
+      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      const blocos = await blocoRepository.listarComOcupacao(cardapio.id);
+      const total = blocos.filter((b) => estaEncerrado(b)).reduce((soma, b) => soma + Math.max(b.vagas_restantes, 0), 0);
+      res.json({ status: 'OK', data: req.query.data, encaixesDisponiveis: total });
+    } catch (err) { next(err); }
   }
 
-  /** RF022 - zerar/limpar os dados do dia */
-  zerarDia(req, res) {
-    respostaOk(res, {
-      rf: 'RF022',
-      mensagem: 'Endpoint de zerar o dia esta funcionando.',
-      entrada: req.body,
-    });
+  /** RF022 - zera o dia: remove o cardapio (cascateia reservas e controle_fluxo) */
+  async zerarDia(req, res, next) {
+    try {
+      const cardapio = await cardapioRepository.buscarPorData(req.body.data);
+      if (cardapio) await cardapioRepository.remover(cardapio.id);
+      res.json({ status: 'OK', mensagem: 'Dia zerado (cardapio, reservas e check-ins removidos).' });
+    } catch (err) { next(err); }
   }
 
-  /** RF023 - indicadores agregados do dia (total reservado, confirmado, encaixes) */
-  indicadores(req, res) {
-    respostaOk(res, {
-      rf: 'RF023',
-      mensagem: 'Endpoint de indicadores do dia esta funcionando.',
-      entrada: { data: req.query.data },
-    });
+  /** RF023 - indicadores agregados do dia */
+  async indicadores(req, res, next) {
+    try {
+      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      const indicadores = await reservaRepository.indicadores(cardapio.id);
+      res.json({ status: 'OK', data: req.query.data, ...indicadores });
+    } catch (err) { next(err); }
   }
 }
 
-module.exports = { BlocoController };
+module.exports = { BlocoController, estaEncerrado };
