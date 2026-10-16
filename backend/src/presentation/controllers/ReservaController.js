@@ -1,12 +1,19 @@
 'use strict';
 
-const { respostaOk } = require('../utils/respostaPadrao');
+const crypto = require('crypto');
+const { ReservaRepository } = require('../../infrastructure/repositories/ReservaRepository');
+const { BlocoRepository } = require('../../infrastructure/repositories/BlocoRepository');
+const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
+const { estaEncerrado } = require('./BlocoController');
 
-/**
- * Controller de reservas do aluno.
- * Ainda sem a camada de Aplicacao/Dominio: cada metodo so confirma que
- * recebeu a requisicao corretamente.
- */
+const reservaRepository = new ReservaRepository();
+const blocoRepository = new BlocoRepository();
+const cardapioRepository = new CardapioRepository();
+
+function gerarCodigo() {
+  return crypto.randomBytes(4).toString('hex').toUpperCase();
+}
+
 class ReservaController {
   constructor() {
     this.reservar = this.reservar.bind(this);
@@ -14,32 +21,66 @@ class ReservaController {
     this.cancelar = this.cancelar.bind(this);
   }
 
-  /** RF004-RF007 - reservar um bloco (gera codigo e QR Code na versao final) */
-  reservar(req, res) {
-    respostaOk(res, {
-      status: 201,
-      rf: 'RF004-RF007',
-      mensagem: 'Endpoint de reserva de bloco esta funcionando.',
-      entrada: req.body,
-    });
+  /** RF004/RF005/RF006/RF007 */
+  async reservar(req, res, next) {
+    try {
+      const { data, usuarioId, blocoId, tipoRefeicao } = req.body;
+
+      const cardapio = await cardapioRepository.buscarPorData(data);
+      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado. Cadastre o cardapio do dia primeiro.' });
+
+      const bloco = await blocoRepository.buscarPorId(blocoId);
+      if (!bloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Bloco de horario nao encontrado.' });
+
+      // RF006 - uma reserva ativa por usuario por dia
+      const existente = await reservaRepository.buscarAtivaDoUsuarioNoDia(usuarioId, cardapio.id);
+      if (existente) return res.status(409).json({ status: 'ERRO', mensagem: 'Usuario ja possui uma reserva ativa para este dia.' });
+
+      // RF005 - bloco encerrado ou lotado
+      if (estaEncerrado(bloco)) return res.status(409).json({ status: 'ERRO', mensagem: 'Este bloco de horario ja encerrou.' });
+      const ocupadas = await reservaRepository.contarOcupacao(bloco.id, cardapio.id);
+      if (ocupadas >= bloco.capacidade_maxima) return res.status(409).json({ status: 'ERRO', mensagem: 'Bloco esta lotado.' });
+
+      const reserva = await reservaRepository.criar({
+        usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(),
+      });
+      res.status(201).json({ status: 'OK', mensagem: 'Reserva criada com sucesso.', reserva });
+    } catch (err) {
+      if (err.code === '23503') return res.status(404).json({ status: 'ERRO', mensagem: 'usuarioId informado nao existe.' });
+      next(err);
+    }
   }
 
   /** RF009 - trocar de bloco */
-  trocar(req, res) {
-    respostaOk(res, {
-      rf: 'RF009',
-      mensagem: 'Endpoint de troca de bloco esta funcionando.',
-      entrada: req.body,
-    });
+  async trocar(req, res, next) {
+    try {
+      const { data, codigo, novoBlocoId } = req.body;
+      const reservaAtual = await reservaRepository.buscarPorCodigo(codigo);
+      if (!reservaAtual) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
+      if (reservaAtual.status === 'CANCELADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva ja cancelada.' });
+
+      const cardapio = await cardapioRepository.buscarPorData(data);
+      const novoBloco = await blocoRepository.buscarPorId(novoBlocoId);
+      if (!novoBloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Novo bloco nao encontrado.' });
+      if (estaEncerrado(novoBloco)) return res.status(409).json({ status: 'ERRO', mensagem: 'Novo bloco ja encerrou.' });
+
+      const ocupadas = await reservaRepository.contarOcupacao(novoBloco.id, cardapio.id);
+      if (ocupadas >= novoBloco.capacidade_maxima) return res.status(409).json({ status: 'ERRO', mensagem: 'Novo bloco esta lotado.' });
+
+      const reserva = await reservaRepository.trocarBloco(reservaAtual.id, novoBloco.id);
+      res.json({ status: 'OK', mensagem: 'Bloco trocado com sucesso.', reserva });
+    } catch (err) { next(err); }
   }
 
   /** RF010 - cancelar a reserva */
-  cancelar(req, res) {
-    respostaOk(res, {
-      rf: 'RF010',
-      mensagem: 'Endpoint de cancelamento de reserva esta funcionando.',
-      entrada: req.body,
-    });
+  async cancelar(req, res, next) {
+    try {
+      const { codigo } = req.body;
+      const reservaAtual = await reservaRepository.buscarPorCodigo(codigo);
+      if (!reservaAtual) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
+      const reserva = await reservaRepository.cancelar(reservaAtual.id);
+      res.json({ status: 'OK', mensagem: 'Reserva cancelada.', reserva });
+    } catch (err) { next(err); }
   }
 }
 
