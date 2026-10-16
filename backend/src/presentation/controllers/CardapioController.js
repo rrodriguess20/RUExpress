@@ -1,12 +1,9 @@
 'use strict';
 
-const { respostaOk } = require('../utils/respostaPadrao');
+const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
 
-/**
- * Controller de cardapio.
- * Endpoints ainda sem a camada de Aplicacao/Dominio: cada metodo so
- * confirma que recebeu a requisicao corretamente.
- */
+const cardapioRepository = new CardapioRepository();
+
 class CardapioController {
   constructor() {
     this.obter = this.obter.bind(this);
@@ -14,21 +11,23 @@ class CardapioController {
   }
 
   /** RF001 - exibir o cardapio do dia */
-  obter(req, res) {
-    respostaOk(res, {
-      rf: 'RF001',
-      mensagem: 'Endpoint de consulta do cardapio do dia esta funcionando.',
-      entrada: { data: req.query.data },
-    });
+  async obter(req, res, next) {
+    try {
+      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      if (!cardapio) {
+        return res.status(404).json({ status: 'ERRO', mensagem: 'Nao ha cardapio cadastrado para esta data.' });
+      }
+      res.json({ status: 'OK', cardapio });
+    } catch (err) { next(err); }
   }
 
-  /** RF020 - editar o cardapio do dia (itens e opcao vegetariana) */
-  editar(req, res) {
-    respostaOk(res, {
-      rf: 'RF020',
-      mensagem: 'Endpoint de edicao do cardapio do dia esta funcionando.',
-      entrada: req.body,
-    });
+  /** RF020 - editar (ou criar) o cardapio do dia */
+  async editar(req, res, next) {
+    try {
+      const { data, descricao } = req.body;
+      const cardapio = await cardapioRepository.upsert({ data, descricao });
+      res.json({ status: 'OK', mensagem: 'Cardapio salvo com sucesso.', cardapio });
+    } catch (err) { next(err); }
   }
 }
 

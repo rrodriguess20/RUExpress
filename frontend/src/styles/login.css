@@ -1,0 +1,535 @@
+/* =========================
+   LAYOUT
+   ========================= */
+
+.login-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+
+
+/* =========================
+   PAINEL ESQUERDO
+   ========================= */
+
+.brand-panel {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  padding: 64px 10%;
+
+  color: var(--white);
+
+  background:
+    linear-gradient(
+      rgba(36, 55, 20, 0.94),
+      rgba(54, 76, 29, 0.94)
+    ),
+    var(--green-dark);
+}
+
+.brand-content {
+  width: 100%;
+  max-width: 600px;
+}
+
+
+/* =========================
+   LOGO
+   ========================= */
+
+.logo {
+  width: 200px;
+  height: 200px;
+
+  margin-bottom: 50px;
+
+  overflow: hidden;
+
+  background: var(--white);
+
+  border-radius: 16px;
+}
+
+.logo img {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+}
+
+
+/* =========================
+   HERO
+   ========================= */
+
+.hero h2 {
+  margin-bottom: 20px;
+
+  color: var(--white);
+
+  font-size: clamp(42px, 4vw, 64px);
+  line-height: 1.05;
+}
+
+.hero p {
+  max-width: 500px;
+
+  color: #e5eadf;
+
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+
+/* =========================
+   FUNCIONALIDADES
+   ========================= */
+
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  margin-top: 55px;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.feature-icon {
+  display: grid;
+  place-items: center;
+
+  width: 55px;
+  height: 55px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: var(--green-medium);
+}
+
+/* Ícones SVG */
+.feature-icon svg {
+  width: 27px;
+  height: 27px;
+
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.feature strong {
+  display: block;
+
+  margin-bottom: 5px;
+
+  font-size: 18px;
+}
+
+.feature p {
+  color: #e2e6dd;
+
+  line-height: 1.4;
+}
+
+
+/* =========================
+   PAINEL DO LOGIN
+   ========================= */
+
+.login-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  padding: 48px;
+
+  background: var(--background);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 520px;
+
+  padding: 48px;
+
+  background: var(--white);
+
+  border-radius: 22px;
+
+  box-shadow:
+    0 20px 60px rgba(31, 42, 22, 0.08);
+}
+
+
+/* =========================
+   CABEÇALHO DO LOGIN
+   ========================= */
+
+.login-header {
+  margin-bottom: 36px;
+}
+
+.login-header h2 {
+  margin-bottom: 8px;
+
+  color: var(--text-dark);
+
+  font-size: 42px;
+}
+
+.login-header p {
+  color: var(--text-muted);
+
+  font-size: 17px;
+}
+
+
+/* =========================
+   FORMULÁRIO
+   ========================= */
+
+.form-group {
+  margin-bottom: 24px;
+}
+
+.form-group label {
+  display: block;
+
+  margin-bottom: 9px;
+
+  font-weight: 600;
+}
+
+.form-group input {
+  width: 100%;
+  height: 56px;
+
+  padding: 0 16px;
+
+  color: var(--text-dark);
+  background: var(--white);
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  outline: none;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.form-group input:focus {
+  border-color: var(--green-medium);
+
+  box-shadow:
+    0 0 0 3px rgba(123, 143, 58, 0.15);
+}
+
+.form-group input::placeholder {
+  color: #999d94;
+}
+
+
+/* =========================
+   SENHA
+   ========================= */
+
+.password-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.forgot-password {
+  color: var(--green-dark);
+
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.password-input {
+  position: relative;
+}
+
+.password-input input {
+  padding-right: 55px;
+}
+
+.password-input button {
+  position: absolute;
+
+  top: 50%;
+  right: 12px;
+
+  display: grid;
+  place-items: center;
+
+  transform: translateY(-50%);
+
+  padding: 8px;
+
+  color: var(--green-dark);
+  background: transparent;
+
+  border: 0;
+
+  cursor: pointer;
+}
+
+
+/* Ícone mostrar/ocultar senha */
+
+.password-input button svg {
+  width: 22px;
+  height: 22px;
+
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.eye-closed {
+  display: none;
+}
+
+.password-visible .eye-open {
+  display: none;
+}
+
+.password-visible .eye-closed {
+  display: block;
+}
+
+
+/* =========================
+   BOTÃO ENTRAR
+   ========================= */
+
+.login-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  height: 58px;
+
+  margin-top: 12px;
+
+  color: var(--white);
+  background: var(--yellow);
+
+  border: 0;
+  border-radius: 10px;
+
+  font-size: 18px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+}
+
+.login-button:hover {
+  filter: brightness(0.95);
+
+  transform: translateY(-1px);
+}
+
+.login-button:active {
+  transform: translateY(0);
+}
+
+
+/* =========================
+   RODAPÉ
+   ========================= */
+
+.login-panel footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+
+  margin-top: 32px;
+
+  color: var(--text-muted);
+
+  font-size: 12px;
+}
+
+
+/* =========================
+   TABLET / MOBILE
+   ========================= */
+
+@media (max-width: 900px) {
+
+  .login-page {
+    display: flex;
+    flex-direction: column;
+
+    min-height: 100vh;
+  }
+
+  /* No mobile o painel vira
+     apenas uma área para a logo */
+
+  .brand-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    min-height: auto;
+
+    padding: 24px 20px;
+
+    background: var(--background);
+  }
+
+  .brand-content {
+    display: flex;
+    justify-content: center;
+
+    width: 100%;
+    max-width: none;
+  }
+
+  /* Informações do painel esquerdo
+     aparecem apenas no desktop */
+
+  .hero,
+  .features {
+    display: none;
+  }
+
+  .logo {
+    width: 130px;
+    height: 130px;
+
+    margin: 0;
+
+    border-radius: 14px;
+  }
+
+  .logo img {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .login-panel {
+    flex: 1;
+
+    justify-content: flex-start;
+
+    min-height: auto;
+
+    padding: 8px 20px 28px;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 520px;
+
+    padding: 32px 24px;
+
+    border-radius: 18px;
+  }
+
+  .login-header {
+    margin-bottom: 28px;
+  }
+
+  .login-header h2 {
+    font-size: 34px;
+  }
+
+  .login-panel footer {
+    margin-top: 28px;
+  }
+}
+
+
+/* =========================
+   CELULARES PEQUENOS
+   ========================= */
+
+@media (max-width: 480px) {
+
+  .brand-panel {
+    padding: 18px 16px 14px;
+  }
+
+  .logo {
+    width: 105px;
+    height: 105px;
+
+    border-radius: 12px;
+  }
+
+  .login-panel {
+    padding: 8px 16px 24px;
+  }
+
+  .login-card {
+    padding: 28px 20px;
+
+    border-radius: 16px;
+  }
+
+  .login-header {
+    margin-bottom: 26px;
+  }
+
+  .login-header h2 {
+    font-size: 30px;
+  }
+
+  .login-header p {
+    font-size: 15px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group input {
+    height: 54px;
+  }
+
+  .login-button {
+    height: 56px;
+  }
+
+  .forgot-password {
+    font-size: 13px;
+  }
+
+  .login-panel footer {
+    margin-top: 24px;
+  }
+}

@@ -12,16 +12,16 @@ const { ValidacaoController } = require('./presentation/controllers/ValidacaoCon
 const { AuthController } = require('./presentation/controllers/AuthController');
 const { errorHandler, notFound } = require('./presentation/middlewares/errorHandler');
 const { buildRoutes } = require('./presentation/routes');
+const { testarConexao } = require('./infrastructure/db/pool');
 
 /**
  * Monta a aplicacao Express.
  *
- * ATENCAO - fase atual do projeto ("esqueleto da API"): os controllers
- * ainda NAO chamam nenhuma camada de Aplicacao, Dominio ou Infraestrutura
- * (essas pastas serao criadas nas proximas etapas). Cada endpoint apenas
- * confirma que recebeu a requisicao e devolve um "OK", para validar rotas,
- * middlewares e o contrato de entrada/saida de cada RF no Postman antes de
- * implementar a logica de negocio de fato.
+ * Fase atual do projeto: os controllers ja fazem consultas reais ao
+ * Postgres (Supabase) atraves dos repositorios em
+ * src/infrastructure/repositories/. Ainda nao ha uma camada de Dominio ou
+ * Aplicacao separada (as regras de negocio estao dentro dos controllers por
+ * enquanto) - isso pode ser extraido depois sem mudar o contrato da API.
  */
 function createApp() {
   const app = express();
@@ -43,6 +43,16 @@ function createApp() {
   }));
 
   app.get('/health', (req, res) => res.json({ status: 'OK', mensagem: 'Servidor no ar.' }));
+
+  /** Checa se a conexao com o Postgres (Supabase) esta funcionando */
+  app.get('/health/db', async (req, res) => {
+    try {
+      const agora = await testarConexao();
+      res.json({ status: 'OK', mensagem: 'Conexao com o banco esta funcionando.', horaDoBanco: agora });
+    } catch (err) {
+      res.status(503).json({ status: 'ERRO', mensagem: 'Nao foi possivel conectar ao banco.', detalhe: err.message });
+    }
+  });
 
   app.use(notFound);
   app.use(errorHandler);
