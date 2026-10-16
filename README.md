@@ -128,6 +128,33 @@ ru-express/
 ├── docs/             # Documentação e artefatos do projeto (requisitos, arquitetura, diagramas)
 └── README.md
 ```
+## Estrutura de pastas (backend)
+
+```
+src/
+├── config/                 # Configuração central e fábrica de repositório
+├── domain/                 # Regras de negócio (Bloco, Reserva, Cardápio, Configuração, Dia)
+│   ├── entities/
+│   ├── errors/
+│   └── repositories/       # Contrato abstrato (interface) de persistência
+├── application/            # Casos de uso (um arquivo por ação do usuário)
+├── infrastructure/
+│   ├── persistence/memory/    # Implementação padrão (sem banco)
+│   ├── persistence/postgres/  # Implementação de referência para produção
+│   ├── security/               # Hash de senha (RF012)
+│   ├── qrcode/                  # Geração de QR Code (RF007)
+│   └── realtime/                # WebSocket (RF002/RF008/RF017)
+├── presentation/
+│   ├── controllers/
+│   ├── routes/              # Uma rota por perfil: aluno, cozinha, portaria
+│   └── middlewares/         # Autenticação da cozinha e tratamento de erros
+├── app.js                   # Monta o Express e conecta as camadas (injeção de dependência)
+└── server.js                 # Ponto de entrada (sobe HTTP + WebSocket)
+
+tests/
+├── domain/                  # Testes das regras de negócio isoladas
+└── application/              # Testes dos casos de uso, com repositório em memória
+```
 
 ## 👥 Equipe
 
