@@ -273,10 +273,10 @@
                 "cardapio"
               ]
             },
-            "description": "",
+            "description": "Campos: data (obrigatorio) + ao menos um entre descricao, pratoPrincipal, acompanhamento, bebida. Se for a CRIACAO e a descricao nao vier, ela e montada a partir dos outros campos. Na EDICAO, campo ausente mantem o valor atual.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": \"{{data}}\",\n  \"descricao\": \"Arroz, feijao, frango grelhado. Vegetariano: grao de bico ao curry.\"\n}",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"descricao\": \"Almoco do dia\",\n  \"pratoPrincipal\": \"Frango grelhado\",\n  \"acompanhamento\": \"Arroz, feijao e salada\",\n  \"bebida\": \"Suco de caju\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -291,11 +291,118 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+                  "const j = pm.response.json();",
+                  "pm.test('status OK', () => pm.expect(j.status).to.eql('OK'));",
+                  "pm.test('retornou os 3 campos novos', () => {",
+                  "  pm.expect(j.cardapio.prato_principal).to.eql('Frango grelhado');",
+                  "  pm.expect(j.cardapio.acompanhamento).to.eql('Arroz, feijao e salada');",
+                  "  pm.expect(j.cardapio.bebida).to.eql('Suco de caju');",
+                  "});"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Editar so a bebida - edicao parcial (RF020)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapio"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"bebida\": \"Suco de laranja\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Envia so a bebida: prato principal, acompanhamento e descricao devem permanecer como estavam."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const c = pm.response.json().cardapio;",
+                  "pm.test('bebida atualizada', () => pm.expect(c.bebida).to.eql('Suco de laranja'));",
+                  "pm.test('prato principal preservado', () => pm.expect(c.prato_principal).to.eql('Frango grelhado'));",
+                  "pm.test('acompanhamento preservado', () => pm.expect(c.acompanhamento).to.eql('Arroz, feijao e salada'));",
+                  "pm.test('descricao preservada', () => pm.expect(c.descricao).to.eql('Almoco do dia'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Cardapio sem nenhum campo de texto (espera 400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapio"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{data}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "response": []
         },
         {
           "name": "Criar bloco de horario (RF021 - template reutilizavel)",
@@ -398,7 +505,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+                  "const c = pm.response.json().cardapio;",
+                  "pm.test('status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));",
+                  "pm.test('traz prato_principal, acompanhamento e bebida', () => {",
+                  "  pm.expect(c).to.have.property('prato_principal');",
+                  "  pm.expect(c).to.have.property('acompanhamento');",
+                  "  pm.expect(c).to.have.property('bebida');",
+                  "});"
                 ]
               }
             }

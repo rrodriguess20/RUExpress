@@ -8,7 +8,11 @@ function cozinhaRoutes({ cardapioController, blocoController, validacaoControlle
   const router = Router();
   router.use(autenticacaoCozinha); // RF012 - exige senha (header) em todas as rotas abaixo
 
-  router.put('/cardapio', validar({ body: ['data', 'descricao'] }), cardapioController.editar);                      // RF020
+  router.put('/cardapio', validar({
+    body: ['data'],
+    algumDe: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
+    textos: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
+  }), cardapioController.editar);                      // RF020
   router.post('/configuracao', validar({
     body: ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima'],
   }), blocoController.configurar);                                                                                   // RF021 (reinterpretado: cria bloco de horario)
