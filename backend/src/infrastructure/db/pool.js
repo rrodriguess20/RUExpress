@@ -1,7 +1,12 @@
 'use strict';
 
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const { config } = require('../../config');
+
+// Colunas DATE (OID 1082) voltam como texto 'YYYY-MM-DD'. Por padrao o `pg`
+// converte para Date no fuso do servidor, o que faz '2026-10-20' sair como
+// '2026-10-20T03:00:00.000Z' no Brasil - confuso para uma API "por dia".
+types.setTypeParser(1082, (valor) => valor);
 
 /**
  * Pool de conexoes com o Postgres (Supabase).
