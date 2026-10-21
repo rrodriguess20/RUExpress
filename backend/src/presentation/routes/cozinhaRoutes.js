@@ -13,6 +13,14 @@ function cozinhaRoutes({ cardapioController, blocoController, validacaoControlle
     algumDe: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
     textos: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
   }), cardapioController.editar);                      // RF020
+  // CRUD do cardapio (recurso /cardapios). O PUT /cardapio acima e o "salvar por data" legado.
+  router.get('/cardapios', cardapioController.listar);                 // READ lista
+  router.post('/cardapios', cardapioController.criar);                 // CREATE
+  router.get('/cardapios/:id', cardapioController.obterPorId);         // READ um
+  router.put('/cardapios/:id', cardapioController.substituir);         // UPDATE total
+  router.patch('/cardapios/:id', cardapioController.atualizar);        // UPDATE parcial
+  router.delete('/cardapios/:id', cardapioController.excluir);         // DELETE
+
   router.post('/configuracao', validar({
     body: ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima'],
   }), blocoController.configurar);                                                                                   // RF021 (reinterpretado: cria bloco de horario)
