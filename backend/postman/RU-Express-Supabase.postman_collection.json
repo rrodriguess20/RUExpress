@@ -1067,6 +1067,904 @@
           ]
         }
       ]
+    },
+    {
+      "name": "6. Cardapio (CRUD)",
+      "item": [
+        {
+          "name": "Criar cardapio (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": "data obrigatoria + ao menos um texto. Se descricao nao vier, e montada. Salva {{cardapioId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{cardapioData}}\",\n  \"pratoPrincipal\": \"Frango grelhado\",\n  \"acompanhamento\": \"Arroz e feijao\",\n  \"bebida\": \"Suco de caju\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set('cardapioId', j.cardapio.id);",
+                  "pm.test('data sem hora', () => pm.expect(j.cardapio.data).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));",
+                  "pm.test('descricao composta', () => pm.expect(j.cardapio.descricao).to.include('Frango grelhado'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// data aleatoria em 2099 (evita colisao com dados reais e com execucoes anteriores)",
+                  "const d = () => '2099-' + String(1+Math.floor(Math.random()*12)).padStart(2,'0') + '-' + String(1+Math.floor(Math.random()*28)).padStart(2,'0');",
+                  "let a = d(), b = d(); while (b === a) b = d();",
+                  "pm.collectionVariables.set('cardapioData', a); pm.collectionVariables.set('cardapioData2', b);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com data repetida (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{cardapioData}}\",\n  \"bebida\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar sem data (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bebida\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar sem nenhum texto (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2099-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar sem senha (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2099-01-01\",\n  \"bebida\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter por id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('id confere', () => pm.expect(pm.response.json().cardapio.id).to.eql(pm.collectionVariables.get('cardapioId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter id inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "999999"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter id invalido (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "abc"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar (cozinha) com filtros",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios?de=2099-01-01&ate=2099-12-31&ordem=desc&limite=10&pagina=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ],
+              "query": [
+                {
+                  "key": "de",
+                  "value": "2099-01-01"
+                },
+                {
+                  "key": "ate",
+                  "value": "2099-12-31"
+                },
+                {
+                  "key": "ordem",
+                  "value": "desc"
+                },
+                {
+                  "key": "limite",
+                  "value": "10"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Query: de, ate (YYYY-MM-DD), ordem (asc|desc), limite (1-100, padrao 30), pagina."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test('tem paginacao', () => { pm.expect(j).to.have.property('total'); pm.expect(j).to.have.property('totalPaginas'); });",
+                  "pm.test('contem o criado', () => pm.expect(j.cardapios.map(c=>c.id)).to.include(pm.collectionVariables.get('cardapioId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar (aluno, publico)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/aluno/cardapios?de=2099-01-01&ate=2099-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aluno",
+                "cardapios"
+              ],
+              "query": [
+                {
+                  "key": "de",
+                  "value": "2099-01-01"
+                },
+                {
+                  "key": "ate",
+                  "value": "2099-12-31"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar com ordem invalida (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios?ordem=zzz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ],
+              "query": [
+                {
+                  "key": "ordem",
+                  "value": "zzz"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH so bebida",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bebida\": \"Suco de laranja\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const c=pm.response.json().cardapio;",
+                  "pm.test('bebida mudou, resto preservado', () => { pm.expect(c.bebida).to.eql('Suco de laranja'); pm.expect(c.prato_principal).to.eql('Frango grelhado'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH limpar campo (null)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acompanhamento\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('acompanhamento nulo', () => pm.expect(pm.response.json().cardapio.acompanhamento).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH corpo vazio (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT substituir tudo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": "Exige data e descricao. Campos opcionais ausentes viram null.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{cardapioData}}\",\n  \"descricao\": \"Almoco reformulado\",\n  \"pratoPrincipal\": \"Peixe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const c=pm.response.json().cardapio;",
+                  "pm.test('nao enviados viram null', () => { pm.expect(c.bebida).to.eql(null); pm.expect(c.prato_principal).to.eql('Peixe'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT sem descricao (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{cardapioData}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT id inexistente (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "999999"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{cardapioData2}}\",\n  \"descricao\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": "Se houver reservas vinculadas responde 409 com detalhes.reservasVinculadas; use ?forcar=true para apagar tudo em cascata."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('reservasRemovidas', () => pm.expect(pm.response.json()).to.have.property('reservasRemovidas'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir de novo (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios/{{cardapioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios",
+                "{{cardapioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
