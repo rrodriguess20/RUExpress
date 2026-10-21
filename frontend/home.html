@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -36,6 +37,16 @@
             <span>Perfil</span>
           </a>
         </nav>
+
+        <!-- LOGOUT DESKTOP -->
+        <button
+          type="button"
+          id="logout-button"
+          class="logout-button"
+        >
+          <span aria-hidden="true">↪</span>
+          <span>Sair da conta</span>
+        </button>
       </aside>
 
       <main class="home">
@@ -112,7 +123,10 @@
 
                 <p>
                   Refeição agendada para
-                  <strong id="reservation-time">
+                  <strong
+                    id="reservation-time"
+                    data-reservation-time
+                  >
                     11:30 - 12:00
                   </strong>
                 </p>
@@ -158,6 +172,7 @@
 
       </main>
 
+      <!-- NAVEGAÇÃO MOBILE -->
       <nav class="mobile-navigation">
         <a href="/home.html" class="mobile-nav-item active">
           <span>⌂</span>
@@ -173,6 +188,16 @@
           <span>○</span>
           <small>Perfil</small>
         </a>
+
+        <!-- LOGOUT MOBILE -->
+        <button
+          type="button"
+          id="logout-button-mobile"
+          class="logout-mobile"
+        >
+          <span aria-hidden="true">↪</span>
+          <small>Sair</small>
+        </button>
       </nav>
 
     </div>

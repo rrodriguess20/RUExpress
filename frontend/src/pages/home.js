@@ -1,3 +1,4 @@
+
 import '../style.css'
 import '../styles/home.css'
 
@@ -10,12 +11,16 @@ const reservation = document.querySelector('#reservation')
 const scheduleButton = document.querySelector('#schedule-button')
 const qrButton = document.querySelector('#qr-button')
 
+// Botões de logout
+const logoutButton = document.querySelector('#logout-button')
+const logoutButtonMobile = document.querySelector('#logout-button-mobile')
+
 // Usuário atualmente logado
 const currentUser = sessionStorage.getItem('currentUser')
 
-// Se acessar a Home sem passar pelo login
+// Impede acesso à Home sem login
 if (!currentUser) {
-  window.location.href = '/index.html'
+  window.location.replace('/index.html')
 }
 
 // Dados temporários até existir identificação real do aluno pela API
@@ -57,6 +62,7 @@ function getReservation() {
   }
 }
 
+// Atualiza a Home conforme o estado do agendamento
 function renderReservationState() {
   const savedReservation = getReservation()
 
@@ -73,6 +79,7 @@ function renderReservationState() {
   reservation.classList.add('hidden')
 }
 
+// Atualiza o horário exibido no card da reserva
 function updateReservationTime(time) {
   if (!time) {
     return
@@ -103,11 +110,13 @@ function updateReservationTime(time) {
   }
 }
 
-scheduleButton.addEventListener('click', () => {
+// Abrir tela de agendamento
+scheduleButton?.addEventListener('click', () => {
   window.location.href = '/agendamento.html'
 })
 
-qrButton.addEventListener('click', () => {
+// Acessar QR Code (funcionalidade ainda em desenvolvimento)
+qrButton?.addEventListener('click', () => {
   const savedReservation = getReservation()
 
   if (!savedReservation) {
@@ -120,4 +129,28 @@ qrButton.addEventListener('click', () => {
   )
 })
 
-renderReservationState()
+// Encerrar sessão do estudante
+function logout() {
+  // Remove a identificação do usuário atual
+  sessionStorage.removeItem('currentUser')
+
+  // Remove a senha temporária usada na integração atual
+  sessionStorage.removeItem('cozinhaSenha')
+
+  // Não removemos as reservas do localStorage,
+  // pois pertencem individualmente a cada usuário
+
+  // Redireciona para a tela de login
+  window.location.replace('/index.html')
+}
+
+// Logout na sidebar desktop
+logoutButton?.addEventListener('click', logout)
+
+// Logout na navegação mobile
+logoutButtonMobile?.addEventListener('click', logout)
+
+// Inicializa a Home
+if (currentUser) {
+  renderReservationState()
+}
