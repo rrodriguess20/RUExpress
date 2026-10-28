@@ -4,13 +4,50 @@ const { query } = require('../db/pool');
 
 class BlocoRepository {
   /** RF021 (reinterpretado) - cria um bloco de horario (template reutilizavel por dia) */
-  async criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima }) {
+  async criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima, ativo = true }) {
     const r = await query(
       `INSERT INTO blocos_horario (titulo, horario_inicio, horario_fim, capacidade_maxima, ativo)
-       VALUES ($1,$2,$3,$4,true) RETURNING *`,
-      [titulo, horarioInicio, horarioFim, capacidadeMaxima]
+       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+      [titulo, horarioInicio, horarioFim, capacidadeMaxima, ativo]
     );
     return r.rows[0];
+  }
+
+  /** CRUD - lista todos os blocos (ativos e inativos), com filtro opcional por `ativo` */
+  async listar({ ativo } = {}) {
+    const r = ativo === undefined
+      ? await query('SELECT * FROM blocos_horario ORDER BY horario_inicio, id')
+      : await query('SELECT * FROM blocos_horario WHERE ativo = $1 ORDER BY horario_inicio, id', [ativo]);
+    return r.rows;
+  }
+
+  /** CRUD - altera so as chaves presentes em `mudancas`; devolve a linha ou null se o id nao existe */
+  async atualizar(id, mudancas) {
+    const colunas = {
+      titulo: 'titulo', horarioInicio: 'horario_inicio', horarioFim: 'horario_fim',
+      capacidadeMaxima: 'capacidade_maxima', ativo: 'ativo',
+    };
+    const sets = [];
+    const params = [];
+    for (const [chave, coluna] of Object.entries(colunas)) {
+      if (mudancas[chave] === undefined) continue;
+      params.push(mudancas[chave]);
+      sets.push(`${coluna} = $${params.length}`);
+    }
+    if (sets.length === 0) return this.buscarPorId(id);
+    params.push(id);
+    const r = await query(`UPDATE blocos_horario SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`, params);
+    return r.rows[0] || null;
+  }
+
+  /** Quantas reservas (de qualquer dia/status) apontam para o bloco */
+  async contarReservas(id) {
+    const r = await query('SELECT COUNT(*) AS total FROM reservas WHERE bloco_id = $1', [id]);
+    return Number(r.rows[0].total);
+  }
+
+  async remover(id) {
+    await query('DELETE FROM blocos_horario WHERE id = $1', [id]);
   }
 
   async buscarPorId(id) {
