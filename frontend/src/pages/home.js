@@ -154,3 +154,8 @@ logoutButtonMobile?.addEventListener('click', logout)
 if (currentUser) {
   renderReservationState()
 }
+
+// Navegação para o Cardápio Semanal
+document.getElementById('cardapio-button')?.addEventListener('click', () => {
+  window.location.href = '/cardapio.html';
+});

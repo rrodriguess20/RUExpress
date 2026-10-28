@@ -1,3 +1,4 @@
+
 import './style.css'
 import './styles/login.css'
 
@@ -34,11 +35,16 @@ togglePasswordButton.addEventListener('click', () => {
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault()
 
+  const email = userInput?.value.trim()
   const senha = passwordInput.value
-  const usuario = userInput?.value.trim()
 
-  if (!usuario) {
-    alert('Informe sua matrícula ou e-mail.')
+  if (!email) {
+    alert('Informe seu e-mail.')
+    return
+  }
+
+  if (!senha) {
+    alert('Informe sua senha.')
     return
   }
 
@@ -49,22 +55,24 @@ loginForm.addEventListener('submit', async (event) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
+        email,
         senha
       })
     })
 
     const data = await response.json()
 
-    if (!response.ok) {
+    if (!response.ok || data.status === 'ERRO') {
       alert(data.mensagem || 'Não foi possível realizar o login.')
       return
     }
 
     // Identifica o usuário atual no frontend
-    sessionStorage.setItem('currentUser', usuario)
+    sessionStorage.setItem('currentUser', data.usuario.email)
+    sessionStorage.setItem('usuarioId', String(data.usuario.id))
 
-    // Necessário para as rotas protegidas atuais
-    sessionStorage.setItem('cozinhaSenha', senha)
+    // Não armazenar a senha do usuário no sessionStorage.
+    // As rotas administrativas da cozinha usam outra credencial.
 
     alert(data.mensagem || 'Login realizado com sucesso!')
 
@@ -77,3 +85,4 @@ loginForm.addEventListener('submit', async (event) => {
     )
   }
 })
+

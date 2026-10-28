@@ -1,8 +1,10 @@
+
 <!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <meta
       name="description"
       content="Agendamento de refeição - RU Express"
@@ -13,6 +15,8 @@
 
   <body>
     <div class="app-layout">
+
+      <!-- Barra lateral -->
       <aside class="sidebar">
         <div class="sidebar-logo">
           <img src="/images/logo.jpeg" alt="RU Express" />
@@ -36,13 +40,16 @@
         </nav>
       </aside>
 
+      <!-- Conteúdo principal -->
       <main class="schedule-page">
+
         <a href="/home.html" class="back-link">
           ← Voltar para o início
         </a>
 
         <header class="schedule-header">
           <p class="header-label">RU Express</p>
+
           <h1>Agendar refeição</h1>
 
           <p>
@@ -52,6 +59,8 @@
         </header>
 
         <section class="schedule-card">
+
+          <!-- Informações do agendamento -->
           <div class="schedule-info">
             <div>
               <span class="section-label">Data</span>
@@ -64,6 +73,7 @@
             </div>
           </div>
 
+          <!-- Cabeçalho dos horários -->
           <div class="slots-header">
             <div>
               <span class="section-label">Horários</span>
@@ -76,78 +86,23 @@
             </div>
           </div>
 
+          <!-- Mensagens de erro ou sucesso -->
           <div
             id="schedule-message"
             class="message hidden"
+            role="status"
+            aria-live="polite"
           ></div>
 
-          <div class="time-grid">
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-1"
-              data-time="11:00 - 11:30"
-            >
-              <strong>11:00</strong>
-              <span>até 11:30</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-2"
-              data-time="11:30 - 12:00"
-            >
-              <strong>11:30</strong>
-              <span>até 12:00</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-3"
-              data-time="12:00 - 12:30"
-            >
-              <strong>12:00</strong>
-              <span>até 12:30</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-4"
-              data-time="12:30 - 13:00"
-            >
-              <strong>12:30</strong>
-              <span>até 13:00</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot unavailable"
-              type="button"
-              disabled
-            >
-              <strong>13:00</strong>
-              <span>até 13:30</span>
-              <small>Lotado</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-6"
-              data-time="13:30 - 14:00"
-            >
-              <strong>13:30</strong>
-              <span>até 14:00</span>
-              <small>Disponível</small>
-            </button>
+          <!-- Horários carregados automaticamente pela API -->
+          <div
+            class="time-grid"
+            id="slots-container"
+          >
+            <!-- O agendamento.js cria os botões aqui -->
           </div>
 
+          <!-- Confirmação -->
           <div class="selection">
             <div>
               <span class="section-label">
@@ -169,9 +124,11 @@
               <span>→</span>
             </button>
           </div>
+
         </section>
       </main>
 
+      <!-- Navegação mobile -->
       <nav class="mobile-navigation">
         <a href="/home.html" class="mobile-nav-item">
           <span>⌂</span>
@@ -188,6 +145,7 @@
           <small>Perfil</small>
         </a>
       </nav>
+
     </div>
 
     <script
