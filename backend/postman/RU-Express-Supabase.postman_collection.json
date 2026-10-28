@@ -116,6 +116,16 @@
                   "if (pm.response.code === 201) { pm.environment.set('usuarioId', pm.response.json().usuario.id); }"
                 ]
               }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// e-mail novo a cada execucao: a colecao pode ser rodada varias vezes sem dar 409",
+                  "pm.environment.set('emailAluno', 'aluno' + Date.now() + '@ifce.edu.br');"
+                ]
+              }
             }
           ]
         },
@@ -1947,6 +1957,919 @@
                 "cozinha",
                 "cardapios",
                 "{{cardapioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Blocos de horario (CRUD)",
+      "item": [
+        {
+          "name": "Criar bloco (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ]
+            },
+            "description": "Exige titulo, horarioInicio, horarioFim (HH:MM ou HH:MM:SS), capacidadeMaxima (inteiro 1-10000). ativo opcional (padrao true). Salva {{blocoCrudId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Bloco CRUD teste\",\n  \"horarioInicio\": \"16:00\",\n  \"horarioFim\": \"16:30\",\n  \"capacidadeMaxima\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const b=pm.response.json().bloco;",
+                  "pm.collectionVariables.set('blocoCrudId', b.id);",
+                  "pm.test('hora normalizada e ativo=true', () => { pm.expect(b.horario_inicio).to.eql('16:00:00'); pm.expect(b.ativo).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com fim antes do inicio (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Bloco CRUD teste\",\n  \"horarioInicio\": \"17:00\",\n  \"horarioFim\": \"16:00\",\n  \"capacidadeMaxima\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com capacidade 0 (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Bloco CRUD teste\",\n  \"horarioInicio\": \"16:00\",\n  \"horarioFim\": \"16:30\",\n  \"capacidadeMaxima\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar sem senha (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Bloco CRUD teste\",\n  \"horarioInicio\": \"16:00\",\n  \"horarioFim\": \"16:30\",\n  \"capacidadeMaxima\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter por id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('id confere', () => pm.expect(pm.response.json().bloco.id).to.eql(pm.collectionVariables.get('blocoCrudId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "999999"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter id invalido (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "abc"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar todos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ]
+            },
+            "description": "Filtro opcional ?ativo=true|false. Ordenado por horario de inicio."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test('contem o criado', () => pm.expect(j.blocos.map(b=>b.id)).to.include(pm.collectionVariables.get('blocoCrudId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar so inativos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario?ativo=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ],
+              "query": [
+                {
+                  "key": "ativo",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('todos inativos', () => pm.response.json().blocos.forEach(b => pm.expect(b.ativo).to.eql(false)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar com filtro invalido (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario?ativo=talvez",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario"
+              ],
+              "query": [
+                {
+                  "key": "ativo",
+                  "value": "talvez"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH capacidade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacidadeMaxima\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const b=pm.response.json().bloco;",
+                  "pm.test('capacidade mudou, horario preservado', () => { pm.expect(b.capacidade_maxima).to.eql(50); pm.expect(b.horario_inicio).to.eql('16:00:00'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH desativar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "Bloco inativo some da grade do dia (GET /api/aluno/blocos?data=) e nao aceita novas reservas, mas o historico e mantido.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('inativo', () => pm.expect(pm.response.json().bloco.ativo).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH reativar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH fim antes do inicio atual (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horarioFim\": \"15:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH corpo vazio (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT substituir tudo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "Exige os 4 campos; ativo ausente volta para true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Bloco CRUD (PUT)\",\n  \"horarioInicio\": \"16:10\",\n  \"horarioFim\": \"16:40\",\n  \"capacidadeMaxima\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('substituido', () => { const b=pm.response.json().bloco; pm.expect(b.titulo).to.eql('Bloco CRUD (PUT)'); pm.expect(b.ativo).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT incompleto (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"so titulo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT inexistente (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "999999"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Bloco CRUD teste\",\n  \"horarioInicio\": \"16:00\",\n  \"horarioFim\": \"16:30\",\n  \"capacidadeMaxima\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
+              ]
+            },
+            "description": "Se o bloco tiver reservas (de qualquer dia) responde 409 com detalhes.reservasVinculadas; nesse caso desative com PATCH {\"ativo\": false}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir de novo (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/blocos-horario/{{blocoCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "blocos-horario",
+                "{{blocoCrudId}}"
               ]
             },
             "description": ""
