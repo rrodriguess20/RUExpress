@@ -4,7 +4,7 @@ const { Router } = require('express');
 const { validar } = require('../middlewares/validacao');
 const { autenticacaoCozinha } = require('../middlewares/authMiddleware');
 
-function cozinhaRoutes({ cardapioController, blocoController, validacaoController }) {
+function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, validacaoController }) {
   const router = Router();
   router.use(autenticacaoCozinha); // RF012 - exige senha (header) em todas as rotas abaixo
 
@@ -20,6 +20,14 @@ function cozinhaRoutes({ cardapioController, blocoController, validacaoControlle
   router.put('/cardapios/:id', cardapioController.substituir);         // UPDATE total
   router.patch('/cardapios/:id', cardapioController.atualizar);        // UPDATE parcial
   router.delete('/cardapios/:id', cardapioController.excluir);         // DELETE
+
+  // CRUD dos blocos de horario (recurso /blocos-horario). A grade do dia continua em GET /blocos?data=.
+  router.get('/blocos-horario', blocoHorarioController.listar);                 // READ lista (?ativo=true|false)
+  router.post('/blocos-horario', blocoHorarioController.criar);                 // CREATE
+  router.get('/blocos-horario/:id', blocoHorarioController.obterPorId);         // READ um
+  router.put('/blocos-horario/:id', blocoHorarioController.substituir);         // UPDATE total
+  router.patch('/blocos-horario/:id', blocoHorarioController.atualizar);        // UPDATE parcial (inclui ativar/desativar)
+  router.delete('/blocos-horario/:id', blocoHorarioController.excluir);         // DELETE
 
   router.post('/configuracao', validar({
     body: ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima'],
