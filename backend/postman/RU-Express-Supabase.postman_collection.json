@@ -2888,6 +2888,1003 @@
           ]
         }
       ]
+    },
+    {
+      "name": "8. Usuarios (CRUD)",
+      "item": [
+        {
+          "name": "Criar usuario (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "Exige nome, email e senha (6 a 72 caracteres). tipo opcional: ALUNO (padrao), COZINHA ou PORTARIA. A senha e guardada com hash e nunca e devolvida. Salva {{usuarioCrudId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD\",\n  \"email\": \"{{emailCrud}}\",\n  \"senha\": \"segredo123\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('usuarioCrudId', pm.response.json().usuario.id);",
+                  "pm.test('nunca devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/senha|hash/i));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// e-mail novo a cada execucao (a colecao pode ser rodada varias vezes)",
+                  "pm.collectionVariables.set('emailCrud', 'crud' + Date.now() + '@ifce.edu.br');",
+                  "pm.collectionVariables.set('emailCrud2', 'crud2' + Date.now() + '@ifce.edu.br');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com e-mail repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD\",\n  \"email\": \"{{emailCrud}}\",\n  \"senha\": \"segredo123\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com e-mail invalido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD\",\n  \"email\": \"nao-e-email\",\n  \"senha\": \"segredo123\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com senha curta (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD\",\n  \"email\": \"{{emailCrud2}}\",\n  \"senha\": \"123\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com tipo invalido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD\",\n  \"email\": \"{{emailCrud2}}\",\n  \"senha\": \"segredo123\",\n  \"tipo\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar sem senha da cozinha (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD\",\n  \"email\": \"{{emailCrud}}\",\n  \"senha\": \"segredo123\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter por id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('nunca devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/senha|hash/i));",
+                  "pm.test('id confere', () => pm.expect(pm.response.json().usuario.id).to.eql(pm.collectionVariables.get('usuarioCrudId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "999999"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter id invalido (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "abc"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar com filtros",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios?tipo=ALUNO&busca=crud&limite=10&pagina=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "ALUNO"
+                },
+                {
+                  "key": "busca",
+                  "value": "crud"
+                },
+                {
+                  "key": "limite",
+                  "value": "10"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Query opcional: tipo (ALUNO|COZINHA|PORTARIA), busca (trecho de nome ou e-mail), pagina, limite (1-100, padrao 30)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('nunca devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/senha|hash/i));",
+                  "const j=pm.response.json();",
+                  "pm.test('tem paginacao', () => { pm.expect(j).to.have.property('total'); pm.expect(j).to.have.property('totalPaginas'); });",
+                  "pm.test('contem o criado', () => pm.expect(j.usuarios.map(u=>u.id)).to.include(pm.collectionVariables.get('usuarioCrudId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar com tipo invalido (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios?tipo=xyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "xyz"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH nome",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD Editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('nunca devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/senha|hash/i));",
+                  "const u=pm.response.json().usuario;",
+                  "pm.test('nome mudou, resto preservado', () => { pm.expect(u.nome).to.eql('Usuario CRUD Editado'); pm.expect(u.tipo).to.eql('ALUNO'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH trocar senha",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "Depois disso o login usa a senha nova (POST /api/auth/login).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senha\": \"novasenha456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login com a senha nova",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailCrud}}\",\n  \"senha\": \"novasenha456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tipo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"PORTARIA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('tipo mudou', () => pm.expect(pm.response.json().usuario.tipo).to.eql('PORTARIA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH corpo vazio (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT substituir",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "Exige nome, email e tipo. A senha so muda se for enviada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuario CRUD (PUT)\",\n  \"email\": \"{{emailCrud}}\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('nunca devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/senha|hash/i));",
+                  "pm.test('substituido', () => pm.expect(pm.response.json().usuario.nome).to.eql('Usuario CRUD (PUT)'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT incompleto (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"so nome\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT inexistente (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "999999"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"x\",\n  \"email\": \"{{emailCrud2}}\",\n  \"tipo\": \"ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": "Se o usuario tiver reservas, ou tiver validado check-ins (portaria), responde 409 com detalhes.reservasVinculadas / validacoesVinculadas."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('nunca devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/senha|hash/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir de novo (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-cozinha-senha",
+                "value": "{{cozinhaSenha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{usuarioCrudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{usuarioCrudId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
