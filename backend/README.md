@@ -14,8 +14,6 @@
 | `002` | Adiciona `reservas.via_encaixe` (booleano) | RF019 (conceder encaixe) precisa diferenciar uma reserva normal de um encaixe, para os indicadores (RF023) |
 | `003` | `ON DELETE CASCADE` em `reservas.cardapio_id` e `controle_fluxo.reserva_id` | Sem isso, o RF022 (zerar o dia) não consegue apagar o cardápio enquanto houver reservas vinculadas a ele — encontrei esse erro durante os testes e corrigi |
 
-**Nenhuma tabela foi removida ou renomeada** — só foi adicionado colunas e um comportamento de cascata.
-
 ### Decisão sobre autenticação (RF012)
 
 O schema tem uma tabela `usuarios` com `senha_hash` — login de verdade. Implementei:
@@ -140,3 +138,22 @@ Blocos são os turnos reutilizados todo dia (ex.: "11h–11h15", 40 vagas). Rota
 Bloco inativo some da grade do dia (`GET /api/aluno/blocos?data=`), mas as reservas antigas continuam intactas. Os endpoints antigos `POST /api/cozinha/configuracao` e `GET /api/cozinha/blocos?data=` continuam funcionando.
 
 No Postman, a pasta **7. Blocos de horario (CRUD)** executa o ciclo completo e se limpa no final. O caso de 409 no DELETE (bloco com reservas) deve ser testado à mão: faça uma reserva no bloco e tente excluí-lo.
+
+---
+
+## CRUD de usuários
+
+Gestão de usuários pela cozinha (header `x-cozinha-senha`). A senha é guardada com hash (bcrypt) e **nunca** aparece nas respostas.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/api/cozinha/usuarios` | **Create.** Exige `nome`, `email` e `senha` (6 a 72 caracteres). `tipo` opcional: `ALUNO` (padrão), `COZINHA` ou `PORTARIA`. 409 se o e-mail já existe |
+| GET | `/api/cozinha/usuarios` | **Read (lista).** Query: `tipo`, `busca` (trecho de nome ou e-mail), `pagina`, `limite` (1–100, padrão 30). Retorna `total`, `pagina`, `limite`, `totalPaginas`, `usuarios` |
+| GET | `/api/cozinha/usuarios/:id` | **Read (um).** 404 se não existir |
+| PUT | `/api/cozinha/usuarios/:id` | **Update total.** Exige `nome`, `email` e `tipo`; a `senha` só muda se for enviada |
+| PATCH | `/api/cozinha/usuarios/:id` | **Update parcial.** Só altera o que for enviado (inclusive `senha`, para trocar a senha) |
+| DELETE | `/api/cozinha/usuarios/:id` | **Delete.** 409 com `detalhes.reservasVinculadas` / `validacoesVinculadas` se o usuário tem reservas ou validou check-ins (histórico preservado) |
+
+`POST /api/auth/registrar` e `POST /api/auth/login` continuam como antes.
+
+No Postman, a pasta **8. Usuarios (CRUD)** executa o ciclo completo com e-mails novos a cada rodada. O 409 do DELETE (usuário com reservas) deve ser testado à mão: faça uma reserva para o usuário (pasta Aluno) e tente excluí-lo antes de rodar o "Zerar dia", que apaga as reservas.
