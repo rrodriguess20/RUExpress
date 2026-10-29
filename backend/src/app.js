@@ -8,6 +8,7 @@ const { config } = require('./config');
 const { CardapioController } = require('./presentation/controllers/CardapioController');
 const { BlocoController } = require('./presentation/controllers/BlocoController');
 const { BlocoHorarioController } = require('./presentation/controllers/BlocoHorarioController');
+const { UsuarioController } = require('./presentation/controllers/UsuarioController');
 const { ReservaController } = require('./presentation/controllers/ReservaController');
 const { ValidacaoController } = require('./presentation/controllers/ValidacaoController');
 const { AuthController } = require('./presentation/controllers/AuthController');
@@ -32,6 +33,7 @@ function createApp() {
   const cardapioController = new CardapioController();
   const blocoController = new BlocoController();
   const blocoHorarioController = new BlocoHorarioController();
+  const usuarioController = new UsuarioController();
   const reservaController = new ReservaController();
   const validacaoController = new ValidacaoController();
   const authController = new AuthController();
@@ -40,6 +42,7 @@ function createApp() {
     cardapioController,
     blocoController,
     blocoHorarioController,
+    usuarioController,
     reservaController,
     validacaoController,
     authController,
