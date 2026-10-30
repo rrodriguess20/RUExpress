@@ -19,6 +19,16 @@ class RequisicaoInvalidaError extends AppError {
   constructor(mensagem, detalhes) { super(mensagem, 400, detalhes); }
 }
 
+/** 401 - nao autenticado (sem token, token invalido/expirado, credenciais erradas) */
+class NaoAutorizadoError extends AppError {
+  constructor(mensagem, detalhes) { super(mensagem, 401, detalhes); }
+}
+
+/** 403 - autenticado, mas o perfil nao pode fazer isso */
+class AcessoNegadoError extends AppError {
+  constructor(mensagem, detalhes) { super(mensagem, 403, detalhes); }
+}
+
 /** 404 - recurso nao existe */
 class NaoEncontradoError extends AppError {
   constructor(mensagem, detalhes) { super(mensagem, 404, detalhes); }
@@ -29,4 +39,6 @@ class ConflitoError extends AppError {
   constructor(mensagem, detalhes) { super(mensagem, 409, detalhes); }
 }
 
-module.exports = { AppError, RequisicaoInvalidaError, NaoEncontradoError, ConflitoError };
+module.exports = {
+  AppError, RequisicaoInvalidaError, NaoAutorizadoError, AcessoNegadoError, NaoEncontradoError, ConflitoError,
+};
