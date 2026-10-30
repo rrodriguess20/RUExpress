@@ -43,7 +43,7 @@ class UsuarioController {
 
   async excluir(req, res, next) {
     try {
-      const usuario = await service.excluir(req.params.id);
+      const usuario = await service.excluir(req.params.id, { solicitanteId: req.usuario.id });
       res.json({ status: 'OK', mensagem: 'Usuario excluido.', usuario });
     } catch (err) { next(err); }
   }
