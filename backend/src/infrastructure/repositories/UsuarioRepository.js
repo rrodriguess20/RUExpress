@@ -11,14 +11,23 @@ class UsuarioRepository {
     return r.rows[0];
   }
 
+  /** Busca por e-mail sem diferenciar maiusculas/minusculas (match exato tem prioridade) */
   async buscarPorEmail(email) {
-    const r = await query('SELECT * FROM usuarios WHERE email = $1', [email]);
+    const r = await query(
+      'SELECT * FROM usuarios WHERE lower(email) = lower($1) ORDER BY (email = $1) DESC, id LIMIT 1',
+      [email],
+    );
     return r.rows[0] || null;
   }
 
   async buscarPorId(id) {
     const r = await query('SELECT id, nome, email, tipo, criado_em FROM usuarios WHERE id = $1', [id]);
     return r.rows[0] || null;
+  }
+
+  async existeTipo(tipo) {
+    const r = await query('SELECT 1 FROM usuarios WHERE tipo = $1 LIMIT 1', [tipo]);
+    return r.rowCount > 0;
   }
 
   async listar() {
