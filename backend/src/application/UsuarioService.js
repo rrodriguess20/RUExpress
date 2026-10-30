@@ -116,8 +116,11 @@ class UsuarioService {
   }
 
   /** DELETE: bloqueado enquanto houver reservas do usuario ou check-ins validados por ele */
-  async excluir(id) {
+  async excluir(id, { solicitanteId } = {}) {
     const idValido = validarId(id);
+    if (solicitanteId !== undefined && idValido === solicitanteId) {
+      throw new ConflitoError('Voce nao pode excluir o proprio usuario.');
+    }
     const usuario = await this.repo.buscarPorId(idValido);
     if (!usuario) throw new NaoEncontradoError('Usuario nao encontrado.');
     const { reservas, validacoes } = await this.repo.contarVinculos(idValido);
