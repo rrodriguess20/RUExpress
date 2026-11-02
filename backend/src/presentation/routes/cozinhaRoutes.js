@@ -2,11 +2,10 @@
 
 const { Router } = require('express');
 const { validar } = require('../middlewares/validacao');
-const { autenticacaoCozinha } = require('../middlewares/authMiddleware');
 
 function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, usuarioController, validacaoController }) {
   const router = Router();
-  router.use(autenticacaoCozinha); // RF012 - exige senha (header) em todas as rotas abaixo
+  // RF012 - autenticacao (Bearer) e perfil COZINHA sao exigidos em routes/index.js, antes destas rotas
 
   router.put('/cardapio', validar({
     body: ['data'],
