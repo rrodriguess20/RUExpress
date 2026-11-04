@@ -49,6 +49,7 @@ loginForm.addEventListener('submit', async (event) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
+        email: usuario,
         senha
       })
     })
@@ -65,6 +66,9 @@ loginForm.addEventListener('submit', async (event) => {
 
     // Necessário para as rotas protegidas atuais
     sessionStorage.setItem('cozinhaSenha', senha)
+
+    // Token JWT usado nas rotas protegidas (Authorization: Bearer)
+    sessionStorage.setItem('token', data.token)
 
     alert(data.mensagem || 'Login realizado com sucesso!')
 

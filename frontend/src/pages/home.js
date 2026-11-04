@@ -137,6 +137,9 @@ function logout() {
   // Remove a senha temporária usada na integração atual
   sessionStorage.removeItem('cozinhaSenha')
 
+  // Remove o token JWT da sessão
+  sessionStorage.removeItem('token')
+
   // Não removemos as reservas do localStorage,
   // pois pertencem individualmente a cada usuário
 
