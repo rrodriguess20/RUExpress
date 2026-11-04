@@ -71,10 +71,10 @@
       ]
     },
     {
-      "name": "1. Autenticacao e Usuarios",
+      "name": "1. Autenticacao (e-mail e senha)",
       "item": [
         {
-          "name": "Registrar usuario ALUNO",
+          "name": "Registrar usuario ALUNO (auto-cadastro)",
           "request": {
             "method": "POST",
             "header": [
@@ -94,10 +94,10 @@
                 "registrar"
               ]
             },
-            "description": "Guarda o id em {{usuarioId}} para os proximos requests. Se o email ja existir (409), rode 'Login' direto.",
+            "description": "Cadastro publico: so cria ALUNO. Contas COZINHA e PORTARIA sao criadas pela cozinha (pasta 8, ou o request 'Criar usuario PORTARIA' abaixo).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Ana Silva\",\n  \"email\": \"{{emailAluno}}\",\n  \"senha\": \"123456\",\n  \"tipo\": \"ALUNO\"\n}",
+              "raw": "{\n  \"nome\": \"Ana Silva\",\n  \"email\": \"{{emailAluno}}\",\n  \"senha\": \"123456\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -112,8 +112,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.environment.set('usuarioId', pm.response.json().usuario.id); }"
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('usuarioId', pm.response.json().usuario.id);",
+                  "pm.test('perfil ALUNO', () => pm.expect(pm.response.json().usuario.tipo).to.eql('ALUNO'));"
                 ]
               }
             },
@@ -130,7 +131,7 @@
           ]
         },
         {
-          "name": "Registrar usuario COZINHA (ilustrativo)",
+          "name": "Registrar como COZINHA pelo cadastro publico (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -153,7 +154,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Equipe Cozinha\",\n  \"email\": \"{{emailCozinha}}\",\n  \"senha\": \"123456\",\n  \"tipo\": \"COZINHA\"\n}",
+              "raw": "{\n  \"nome\": \"Intruso\",\n  \"email\": \"intruso@ifce.edu.br\",\n  \"senha\": \"123456\",\n  \"tipo\": \"COZINHA\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -161,10 +162,314 @@
               }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Login (RF012) - senha correta",
+          "name": "Login COZINHA - e-mail e senha (RF012)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Usa a conta inicial criada no start do servidor (SEED_COZINHA_EMAIL / SEED_COZINHA_SENHA no .env). Guarda o token em {{tokenCozinha}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailCozinha}}\",\n  \"senha\": \"{{senhaCozinha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.environment.set('tokenCozinha', j.token);",
+                  "pm.test('devolve token Bearer e perfil COZINHA', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.tipoToken).to.eql('Bearer'); pm.expect(j.usuario.tipo).to.eql('COZINHA'); });",
+                  "pm.test('nao devolve senha/hash', () => pm.expect(pm.response.text()).to.not.match(/hash|\"senha\"/i));",
+                  "pm.environment.set('cozinhaId', j.usuario.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - senha errada (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailCozinha}}\",\n  \"senha\": \"senha-errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('mensagem generica', () => pm.expect(pm.response.json().mensagem).to.eql('Email ou senha invalidos.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - e-mail inexistente (401, mesma mensagem)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ninguem@ifce.edu.br\",\n  \"senha\": \"qualquer123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('mesma mensagem da senha errada', () => pm.expect(pm.response.json().mensagem).to.eql('Email ou senha invalidos.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - sem senha (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailCozinha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar usuario PORTARIA (pela cozinha)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "So a COZINHA logada cria usuarios COZINHA/PORTARIA.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Equipe Portaria\",\n  \"email\": \"{{emailPortaria}}\",\n  \"senha\": \"portaria123\",\n  \"tipo\": \"PORTARIA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('portariaId', pm.response.json().usuario.id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('emailPortaria', 'portaria' + Date.now() + '@ifce.edu.br');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login PORTARIA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailPortaria}}\",\n  \"senha\": \"portaria123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('tokenPortaria', pm.response.json().token);",
+                  "pm.test('perfil PORTARIA', () => pm.expect(pm.response.json().usuario.tipo).to.eql('PORTARIA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login ALUNO (RF012)",
           "request": {
             "method": "POST",
             "header": [
@@ -202,43 +507,36 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('tokenAluno', pm.response.json().token);",
+                  "pm.test('perfil ALUNO', () => pm.expect(pm.response.json().usuario.tipo).to.eql('ALUNO'));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login - senha errada (espera 401)",
+          "name": "Quem sou eu - /auth/me (ALUNO)",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
+              "raw": "{{baseUrl}}/api/auth/me",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "auth",
-                "login"
+                "me"
               ]
             },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{emailAluno}}\",\n  \"senha\": \"errada\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": ""
           },
           "response": [],
           "event": [
@@ -247,7 +545,178 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401', () => pm.response.to.have.status(401));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('e o aluno logado', () => pm.expect(pm.response.json().usuario.email).to.eql(pm.environment.get('emailAluno')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quem sou eu sem token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token invalido (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token.invalido.qualquer"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ALUNO acessando rota da cozinha (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PORTARIA acessando rota da cozinha (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPortaria}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "COZINHA sem token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/cardapios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "cardapios"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -264,8 +733,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -319,8 +788,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -372,8 +841,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -420,8 +889,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -612,6 +1081,10 @@
             "method": "POST",
             "header": [
               {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
+              },
+              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -630,7 +1103,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": \"{{data}}\",\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -658,6 +1131,10 @@
             "method": "POST",
             "header": [
               {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
+              },
+              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -676,7 +1153,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": \"{{data}}\",\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -696,6 +1173,149 @@
               }
             }
           ]
+        },
+        {
+          "name": "Reservar em nome de outro usuario (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/aluno/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aluno",
+                "reservas"
+              ]
+            },
+            "description": "O usuario da reserva e sempre o do token; mandar outro usuarioId e recusado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"usuarioId\": 999999,\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservar com token de COZINHA (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/aluno/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aluno",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservar sem token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/aluno/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aluno",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{data}}\",\n  \"blocoId\": \"{{blocoId}}\",\n  \"tipoRefeicao\": \"almoco\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -708,8 +1328,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenPortaria}}"
               },
               {
                 "key": "Content-Type",
@@ -757,8 +1377,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenPortaria}}"
               },
               {
                 "key": "Content-Type",
@@ -811,8 +1431,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -853,8 +1473,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -895,8 +1515,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -945,8 +1565,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -986,6 +1606,10 @@
           "request": {
             "method": "POST",
             "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1033,8 +1657,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1087,8 +1711,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1152,8 +1776,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1201,8 +1825,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1250,8 +1874,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1294,7 +1918,7 @@
           ]
         },
         {
-          "name": "Criar sem senha (401)",
+          "name": "Criar sem token (401)",
           "request": {
             "method": "POST",
             "header": [
@@ -1344,8 +1968,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1382,8 +2006,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1419,8 +2043,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1456,8 +2080,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1558,8 +2182,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1600,8 +2224,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1652,8 +2276,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1703,8 +2327,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1753,8 +2377,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1805,8 +2429,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1855,8 +2479,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -1905,8 +2529,8 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1943,8 +2567,8 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -1985,8 +2609,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2037,8 +2661,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2086,8 +2710,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2130,7 +2754,7 @@
           ]
         },
         {
-          "name": "Criar sem senha (401)",
+          "name": "Criar sem token (401)",
           "request": {
             "method": "POST",
             "header": [
@@ -2180,8 +2804,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2218,8 +2842,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2255,8 +2879,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2292,8 +2916,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2330,8 +2954,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2373,8 +2997,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2415,8 +3039,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2467,8 +3091,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2518,8 +3142,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2568,8 +3192,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2618,8 +3242,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2668,8 +3292,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2719,8 +3343,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2769,8 +3393,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2819,8 +3443,8 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2856,8 +3480,8 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -2898,8 +3522,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -2960,8 +3584,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3009,8 +3633,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3058,8 +3682,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3107,8 +3731,8 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3151,7 +3775,7 @@
           ]
         },
         {
-          "name": "Criar sem senha da cozinha (401)",
+          "name": "Criar sem token (401)",
           "request": {
             "method": "POST",
             "header": [
@@ -3196,13 +3820,62 @@
           ]
         },
         {
+          "name": "Criar usuario com token de ALUNO (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAluno}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"x\",\n  \"email\": \"x@x.co\",\n  \"senha\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Obter por id",
           "request": {
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3240,8 +3913,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3277,8 +3950,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3314,8 +3987,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3372,8 +4045,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3414,8 +4087,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3467,8 +4140,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3562,8 +4235,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3613,8 +4286,8 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3663,8 +4336,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3715,8 +4388,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3765,8 +4438,8 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               },
               {
                 "key": "Content-Type",
@@ -3815,8 +4488,8 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3853,8 +4526,8 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-cozinha-senha",
-                "value": "{{cozinhaSenha}}"
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
               }
             ],
             "url": {
@@ -3879,6 +4552,43 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir a propria conta (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCozinha}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cozinha/usuarios/{{cozinhaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cozinha",
+                "usuarios",
+                "{{cozinhaId}}"
+              ]
+            },
+            "description": "A cozinha logada nao pode excluir o proprio usuario."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
                 ]
               }
             }
