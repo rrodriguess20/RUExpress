@@ -2,13 +2,40 @@
 
 const { Router } = require('express');
 const { validar } = require('../middlewares/validacao');
-const { autenticacaoCozinha } = require('../middlewares/authMiddleware');
 
-function cozinhaRoutes({ cardapioController, blocoController, validacaoController }) {
+function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, usuarioController, validacaoController }) {
   const router = Router();
-  router.use(autenticacaoCozinha); // RF012 - exige senha (header) em todas as rotas abaixo
+  // RF012 - autenticacao (Bearer) e perfil COZINHA sao exigidos em routes/index.js, antes destas rotas
 
-  router.put('/cardapio', validar({ body: ['data', 'descricao'] }), cardapioController.editar);                      // RF020
+  router.put('/cardapio', validar({
+    body: ['data'],
+    algumDe: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
+    textos: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
+  }), cardapioController.editar);                      // RF020
+  // CRUD do cardapio (recurso /cardapios). O PUT /cardapio acima e o "salvar por data" legado.
+  router.get('/cardapios', cardapioController.listar);                 // READ lista
+  router.post('/cardapios', cardapioController.criar);                 // CREATE
+  router.get('/cardapios/:id', cardapioController.obterPorId);         // READ um
+  router.put('/cardapios/:id', cardapioController.substituir);         // UPDATE total
+  router.patch('/cardapios/:id', cardapioController.atualizar);        // UPDATE parcial
+  router.delete('/cardapios/:id', cardapioController.excluir);         // DELETE
+
+  // CRUD dos blocos de horario (recurso /blocos-horario). A grade do dia continua em GET /blocos?data=.
+  router.get('/blocos-horario', blocoHorarioController.listar);                 // READ lista (?ativo=true|false)
+  router.post('/blocos-horario', blocoHorarioController.criar);                 // CREATE
+  router.get('/blocos-horario/:id', blocoHorarioController.obterPorId);         // READ um
+  router.put('/blocos-horario/:id', blocoHorarioController.substituir);         // UPDATE total
+  router.patch('/blocos-horario/:id', blocoHorarioController.atualizar);        // UPDATE parcial (inclui ativar/desativar)
+  router.delete('/blocos-horario/:id', blocoHorarioController.excluir);         // DELETE
+
+  // CRUD de usuarios (recurso /usuarios). A senha nunca e devolvida.
+  router.get('/usuarios', usuarioController.listar);                 // READ lista (?tipo=&busca=&pagina=&limite=)
+  router.post('/usuarios', usuarioController.criar);                 // CREATE
+  router.get('/usuarios/:id', usuarioController.obterPorId);         // READ um
+  router.put('/usuarios/:id', usuarioController.substituir);         // UPDATE total
+  router.patch('/usuarios/:id', usuarioController.atualizar);        // UPDATE parcial (inclui trocar senha)
+  router.delete('/usuarios/:id', usuarioController.excluir);         // DELETE
+
   router.post('/configuracao', validar({
     body: ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima'],
   }), blocoController.configurar);                                                                                   // RF021 (reinterpretado: cria bloco de horario)

@@ -40,7 +40,8 @@ class ValidacaoController {
   /** RF016 - confirmar entrada (registra check-in em controle_fluxo) */
   async confirmar(req, res, next) {
     try {
-      const { codigo, validadoPor } = req.body;
+      const { codigo } = req.body;
+      const validadoPor = req.usuario.id; // quem confirma e o usuario logado (portaria ou cozinha)
       const reserva = await reservaRepository.buscarPorCodigo(codigo);
       if (!reserva) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
       if (reserva.status === 'CANCELADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva cancelada.' });
@@ -56,7 +57,8 @@ class ValidacaoController {
   /** RF019 - conceder encaixe (reserva avulsa, ja aproveitando vaga de bloco encerrado) */
   async conceder(req, res, next) {
     try {
-      const { data, usuarioId, blocoId, tipoRefeicao, validadoPor } = req.body;
+      const { data, usuarioId, blocoId, tipoRefeicao } = req.body;
+      const validadoPor = req.usuario.id; // cozinha logada que concede o encaixe
       const cardapio = await cardapioRepository.buscarPorData(data);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
 

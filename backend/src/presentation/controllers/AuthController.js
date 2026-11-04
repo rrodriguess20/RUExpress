@@ -1,51 +1,34 @@
 'use strict';
 
-const bcrypt = require('bcryptjs');
-const { UsuarioRepository } = require('../../infrastructure/repositories/UsuarioRepository');
+const { AuthService } = require('../../application/AuthService');
 
-const usuarioRepository = new UsuarioRepository();
+const service = new AuthService();
 
+/** Controller de autenticacao: so traduz HTTP <-> AuthService. */
 class AuthController {
   constructor() {
-    this.login = this.login.bind(this);
-    this.registrar = this.registrar.bind(this);
+    for (const m of ['login', 'registrar', 'me']) this[m] = this[m].bind(this);
   }
 
-  /** RF012 - login real contra a tabela usuarios (email + senha) */
+  /** RF012 - login por e-mail e senha (todos os perfis); devolve o token Bearer */
   async login(req, res, next) {
     try {
-      const { email, senha } = req.body;
-      const usuario = await usuarioRepository.buscarPorEmail(email);
-      if (!usuario) return res.status(401).json({ status: 'ERRO', mensagem: 'Usuario nao encontrado.' });
-
-      const senhaOk = await bcrypt.compare(senha, usuario.senha_hash);
-      if (!senhaOk) return res.status(401).json({ status: 'ERRO', mensagem: 'Senha incorreta.' });
-
-      res.json({
-        status: 'OK',
-        mensagem: 'Autenticado com sucesso.',
-        usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, tipo: usuario.tipo },
-      });
+      const resultado = await service.login(req.body ?? {});
+      res.json({ status: 'OK', mensagem: 'Autenticado com sucesso.', ...resultado });
     } catch (err) { next(err); }
   }
 
-  /**
-   * Endpoint de apoio (nao e um RF do documento original) para criar um
-   * usuario de teste no Postman, ja que reservas.usuario_id e obrigatorio
-   * (FK NOT NULL) e nao ha tela de cadastro ainda.
-   */
+  /** Auto-cadastro de aluno (COZINHA/PORTARIA sao criados em POST /api/cozinha/usuarios) */
   async registrar(req, res, next) {
     try {
-      const { nome, email, senha, tipo } = req.body;
-      const senhaHash = await bcrypt.hash(senha, 10);
-      const usuario = await usuarioRepository.criar({ nome, email, senhaHash, tipo });
+      const usuario = await service.registrar(req.body ?? {});
       res.status(201).json({ status: 'OK', mensagem: 'Usuario criado.', usuario });
-    } catch (err) {
-      if (err.code === '23505') { // unique_violation (email duplicado)
-        return res.status(409).json({ status: 'ERRO', mensagem: 'Ja existe um usuario com este email.' });
-      }
-      next(err);
-    }
+    } catch (err) { next(err); }
+  }
+
+  /** Quem sou eu: dados do usuario do token */
+  async me(req, res) {
+    res.json({ status: 'OK', usuario: req.usuario });
   }
 }
 
