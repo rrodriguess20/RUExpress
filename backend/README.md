@@ -6,25 +6,10 @@
 > separação formal em camadas de Domínio/Aplicação (isso pode ser extraído depois sem mudar o
 > contrato da API).
 
-### O que cada ajuste faz e por quê
-
-| Migração | O que faz | Por quê |
-|---|---|---|
-| `002` | Adiciona `reservas.tipo_refeicao` (texto) | RF004 pede que o aluno escolha o tipo de refeição (ex. almoço/vegetariano) na hora de reservar, e não havia coluna pra isso |
-| `002` | Adiciona `reservas.via_encaixe` (booleano) | RF019 (conceder encaixe) precisa diferenciar uma reserva normal de um encaixe, para os indicadores (RF023) |
-| `003` | `ON DELETE CASCADE` em `reservas.cardapio_id` e `controle_fluxo.reserva_id` | Sem isso, o RF022 (zerar o dia) não consegue apagar o cardápio enquanto houver reservas vinculadas a ele — encontrei esse erro durante os testes e corrigi |
 
 ### Decisão sobre autenticação (RF012)
 
-O schema tem uma tabela `usuarios` com `senha_hash` — login de verdade. Implementei:
-- `POST /api/auth/login` (email + senha) → consulta `usuarios`, compara o hash com `bcrypt`.
-- `POST /api/auth/registrar` (endpoint de apoio, **não é um RF do documento**) → cria um usuário,
-  necessário porque `reservas.usuario_id` é obrigatório (FK `NOT NULL`) e ainda não existe uma tela
-  de cadastro.
-
-Porém as rotas de **cozinha/portaria continuam protegidas pela senha única no header
-`x-cozinha-senha`** (do jeito que já estava antes), e não pelo login de um usuário específico do
-tipo `COZINHA`/`PORTARIA`.
+O login de verdade está descrito na seção **Login e perfis de acesso** (no fim deste arquivo).
 
 ## Cardápio do dia (`cardapios`): campos `prato_principal`, `acompanhamento` e `bebida`
 
@@ -89,7 +74,7 @@ Se retornar `{ "status": "OK", ... }` com a hora atual do banco, a conexão est�
 2. Selecione o ambiente **"RU Express - Supabase"**.
 3. Rode as pastas **em ordem (0 → 5)** — agora existe uma ordem real de dependência:
    - **0. Sistema** — health check geral e do banco.
-   - **1. Autenticação e Usuários** — cria um usuário e testa o login (guarda `{{usuarioId}}`).
+   - **1. Autenticação (e-mail e senha)** — cadastra o aluno, faz login dos 3 perfis e guarda os tokens (`{{tokenCozinha}}`, `{{tokenPortaria}}`, `{{tokenAluno}}`).
    - **2. Cozinha - Preparar o dia** — cria o cardápio do dia e um bloco de horário (o bloco é
      gerado com horário "agora + 20 min", via *pre-request script*, pra nunca estar encerrado
      quando você testar). Guarda `{{blocoId}}`.
@@ -99,9 +84,11 @@ Se retornar `{ "status": "OK", ... }` com a hora atual do banco, a conexão est�
    - **5. Cozinha - Acompanhamento** — ocupação, encaixes, indicadores, cancela a reserva de teste
      e por último zera o dia.
 
+---
+
 ## CRUD do cardápio
 
-Autenticação das rotas da cozinha: header `x-cozinha-senha` (padrão `ru123`). As rotas de leitura do aluno são públicas.
+Autenticação das rotas da cozinha: login de um usuário COZINHA (header `Authorization: Bearer <token>`, veja a seção de login). As rotas de leitura do aluno são públicas.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -124,7 +111,7 @@ No Postman, a pasta **6. Cardapio (CRUD)** roda o ciclo completo (usa datas alea
 
 ## CRUD de blocos de horário
 
-Blocos são os turnos reutilizados todo dia (ex.: "11h–11h15", 40 vagas). Rotas da cozinha (header `x-cozinha-senha`):
+Blocos são os turnos reutilizados todo dia (ex.: "11h–11h15", 40 vagas). Rotas da cozinha (login COZINHA, header `Authorization: Bearer <token>`):
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -143,7 +130,7 @@ No Postman, a pasta **7. Blocos de horario (CRUD)** executa o ciclo completo e s
 
 ## CRUD de usuários
 
-Gestão de usuários pela cozinha (header `x-cozinha-senha`). A senha é guardada com hash (bcrypt) e **nunca** aparece nas respostas.
+Gestão de usuários pela cozinha (login COZINHA, header `Authorization: Bearer <token>`). A senha é guardada com hash (bcrypt) e **nunca** aparece nas respostas.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -154,6 +141,56 @@ Gestão de usuários pela cozinha (header `x-cozinha-senha`). A senha é guardad
 | PATCH | `/api/cozinha/usuarios/:id` | **Update parcial.** Só altera o que for enviado (inclusive `senha`, para trocar a senha) |
 | DELETE | `/api/cozinha/usuarios/:id` | **Delete.** 409 com `detalhes.reservasVinculadas` / `validacoesVinculadas` se o usuário tem reservas ou validou check-ins (histórico preservado) |
 
-`POST /api/auth/registrar` e `POST /api/auth/login` continuam como antes.
+`POST /api/auth/login` e `POST /api/auth/registrar` estão descritos na seção de login. A cozinha logada não pode excluir a própria conta (409).
 
 No Postman, a pasta **8. Usuarios (CRUD)** executa o ciclo completo com e-mails novos a cada rodada. O 409 do DELETE (usuário com reservas) deve ser testado à mão: faça uma reserva para o usuário (pasta Aluno) e tente excluí-lo antes de rodar o "Zerar dia", que apaga as reservas.
+
+
+---
+
+## Login e perfis de acesso
+
+Todos os perfis (ALUNO, COZINHA, PORTARIA) entram com **e-mail e senha**. O login devolve um **token JWT**, que vai no header `Authorization: Bearer <token>` das rotas protegidas. O antigo header `x-cozinha-senha` e a variável `COZINHA_SENHA` **foram removidos**.
+
+### Configuração (`.env`)
+
+| Variável | Para que serve |
+|---|---|
+| `JWT_SECRET` | Segredo que assina os tokens. Obrigatório em produção; sem ele, em desenvolvimento, os logins expiram a cada reinício do servidor |
+| `JWT_EXPIRA` | Validade do token (`8h`, `30m`, `7d`...). Padrão `8h` |
+| `SEED_COZINHA_EMAIL` / `SEED_COZINHA_SENHA` / `SEED_COZINHA_NOME` | Conta inicial da cozinha: criada ao subir o servidor **se ainda não existir nenhum usuário COZINHA**. É por ela que você faz o primeiro login e cria os demais usuários. Troque a senha padrão (`ru123456`) em produção |
+
+### Endpoints
+
+| Método | Rota | Quem | O que faz |
+|---|---|---|---|
+| POST | `/api/auth/login` | público | Body `{ "email", "senha" }`. Devolve `token`, `tipoToken`, `expiraEm` e `usuario`. Credenciais erradas: 401 `Email ou senha invalidos.` (a mesma mensagem para e-mail inexistente e senha errada). O e-mail não diferencia maiúsculas de minúsculas |
+| POST | `/api/auth/registrar` | público | Auto-cadastro de **aluno**. Pedir `tipo` COZINHA ou PORTARIA devolve 403 |
+| GET | `/api/auth/me` | qualquer perfil logado | Devolve o usuário do token |
+
+Como criar cada perfil:
+- **ALUNO:** `POST /api/auth/registrar`.
+- **COZINHA e PORTARIA:** a cozinha logada usa `POST /api/cozinha/usuarios` (com `"tipo": "PORTARIA"` ou `"COZINHA"`). A primeira conta COZINHA vem do seed acima.
+
+### Quem acessa o quê
+
+| Área | Perfil exigido |
+|---|---|
+| `GET /api/aluno/cardapio`, `/cardapios`, `/blocos`, `/blocos/estimativa-espera` | público (sem login) |
+| `/api/aluno/reservas`, `/reservas/trocar-bloco`, `/reservas/cancelar` | ALUNO |
+| `/api/portaria/*` | PORTARIA ou COZINHA |
+| `/api/cozinha/*` | COZINHA |
+
+Respostas: **401** sem token, token inválido/expirado ou usuário do token excluído; **403** perfil sem permissão.
+
+### O que mudou nas rotas existentes
+
+- **Reservas:** o usuário da reserva é sempre o do token; `usuarioId` não é mais necessário no body (se vier diferente do seu, 403). Só o dono da reserva pode trocar o bloco ou cancelar (outro usuário recebe 403).
+- **Portaria (`/portaria/confirmar`) e encaixe (`/cozinha/encaixes`):** `validado_por` passa a ser o usuário logado. O campo `validadoPor` do body é ignorado. Em `/cozinha/encaixes`, `usuarioId` continua sendo o aluno que recebe o encaixe.
+- O perfil é lido do banco a cada requisição: mudar o `tipo` de alguém ou excluí-lo vale na hora, mesmo com um token antigo.
+
+### Testando no Postman
+
+Rode a pasta **1. Autenticação (e-mail e senha)** primeiro: ela faz login da cozinha (conta do seed, variáveis `emailCozinha`/`senhaCozinha` do ambiente), cria a portaria, loga os 3 perfis e guarda os tokens. As demais pastas usam esses tokens. Se mudar o e-mail/senha do seed no `.env`, ajuste as variáveis do ambiente do Postman.
+
+Limites desta etapa: o token vale até expirar (não há logout nem revogação; trocar a senha não invalida tokens já emitidos) e não há bloqueio por tentativas de login erradas.
