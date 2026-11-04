@@ -1,32 +1,80 @@
 'use strict';
 
-const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
+const { CardapioService } = require('../../application/CardapioService');
 
-const cardapioRepository = new CardapioRepository();
+const service = new CardapioService();
 
+/**
+ * Controller do cardapio: traduz HTTP <-> CardapioService. Nao tem regra de
+ * negocio nem SQL; erros do service (AppError) sobem para o errorHandler.
+ */
 class CardapioController {
   constructor() {
-    this.obter = this.obter.bind(this);
-    this.editar = this.editar.bind(this);
+    for (const m of ['obter', 'editar', 'listar', 'obterPorId', 'criar', 'substituir', 'atualizar', 'excluir']) {
+      this[m] = this[m].bind(this);
+    }
   }
 
-  /** RF001 - exibir o cardapio do dia */
+  /** RF001 - cardapio de uma data (aluno) */
   async obter(req, res, next) {
     try {
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
-      if (!cardapio) {
-        return res.status(404).json({ status: 'ERRO', mensagem: 'Nao ha cardapio cadastrado para esta data.' });
-      }
-      res.json({ status: 'OK', cardapio });
+      res.json({ status: 'OK', cardapio: await service.obterPorData(req.query.data) });
     } catch (err) { next(err); }
   }
 
-  /** RF020 - editar (ou criar) o cardapio do dia */
+  /** RF020 (legado) - cria ou atualiza o cardapio de uma data */
   async editar(req, res, next) {
     try {
-      const { data, descricao } = req.body;
-      const cardapio = await cardapioRepository.upsert({ data, descricao });
+      const cardapio = await service.salvarPorData(req.body ?? {});
       res.json({ status: 'OK', mensagem: 'Cardapio salvo com sucesso.', cardapio });
+    } catch (err) { next(err); }
+  }
+
+  /** READ lista: GET /cardapios?de=&ate=&pagina=&limite=&ordem= */
+  async listar(req, res, next) {
+    try {
+      const resultado = await service.listar(req.query);
+      res.json({ status: 'OK', ...resultado });
+    } catch (err) { next(err); }
+  }
+
+  /** READ um: GET /cardapios/:id */
+  async obterPorId(req, res, next) {
+    try {
+      res.json({ status: 'OK', cardapio: await service.obterPorId(req.params.id) });
+    } catch (err) { next(err); }
+  }
+
+  /** CREATE: POST /cardapios */
+  async criar(req, res, next) {
+    try {
+      const cardapio = await service.criar(req.body ?? {});
+      res.status(201).json({ status: 'OK', mensagem: 'Cardapio criado com sucesso.', cardapio });
+    } catch (err) { next(err); }
+  }
+
+  /** UPDATE total: PUT /cardapios/:id */
+  async substituir(req, res, next) {
+    try {
+      const cardapio = await service.substituir(req.params.id, req.body ?? {});
+      res.json({ status: 'OK', mensagem: 'Cardapio substituido com sucesso.', cardapio });
+    } catch (err) { next(err); }
+  }
+
+  /** UPDATE parcial: PATCH /cardapios/:id */
+  async atualizar(req, res, next) {
+    try {
+      const cardapio = await service.atualizar(req.params.id, req.body ?? {});
+      res.json({ status: 'OK', mensagem: 'Cardapio atualizado com sucesso.', cardapio });
+    } catch (err) { next(err); }
+  }
+
+  /** DELETE: DELETE /cardapios/:id[?forcar=true] */
+  async excluir(req, res, next) {
+    try {
+      const forcar = String(req.query.forcar ?? '').toLowerCase() === 'true';
+      const { cardapio, reservasRemovidas } = await service.excluir(req.params.id, { forcar });
+      res.json({ status: 'OK', mensagem: 'Cardapio excluido com sucesso.', cardapio, reservasRemovidas });
     } catch (err) { next(err); }
   }
 }
