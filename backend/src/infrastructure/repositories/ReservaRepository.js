@@ -36,6 +36,21 @@ class ReservaRepository {
     return r.rows[0] || null;
   }
 
+  /** RF013-RF015 - reserva com dados de exibicao (aluno, bloco, dia de servico) para a portaria */
+  async buscarDetalhadaPorCodigo(codigoQr) {
+    const r = await query(
+      `SELECT r.*, c.data AS data_servico, u.nome AS aluno_nome,
+              b.titulo AS bloco_titulo, b.horario_inicio, b.horario_fim
+         FROM reservas r
+         JOIN cardapios c ON c.id = r.cardapio_id
+         JOIN usuarios u ON u.id = r.usuario_id
+         JOIN blocos_horario b ON b.id = r.bloco_id
+        WHERE r.codigo_qr = $1`,
+      [codigoQr]
+    );
+    return r.rows[0] || null;
+  }
+
   async buscarPorId(id) {
     const r = await query('SELECT * FROM reservas WHERE id = $1', [id]);
     return r.rows[0] || null;

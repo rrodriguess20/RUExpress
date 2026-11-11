@@ -44,6 +44,13 @@ function normalizar(body) {
   return s;
 }
 
+function inteiroEntre(valor, min, max, campo) {
+  if (!Number.isInteger(valor) || valor < min || valor > max) {
+    throw new RequisicaoInvalidaError(`${campo} deve ser um inteiro entre ${min} e ${max}`);
+  }
+  return valor;
+}
+
 function exigirIntervaloValido(inicio, fim) {
   if (fim <= inicio) throw new RequisicaoInvalidaError('horarioFim deve ser depois de horarioInicio');
 }
@@ -104,6 +111,28 @@ class BlocoHorarioService {
     if (!atual) throw new NaoEncontradoError('Bloco de horario nao encontrado.');
     exigirIntervaloValido(campos.horarioInicio ?? atual.horario_inicio, campos.horarioFim ?? atual.horario_fim);
     return this.repo.atualizar(idValido, campos);
+  }
+
+  /**
+   * RF021 - gera a grade do dia de uma vez: abertura, duracao de cada bloco,
+   * quantidade de blocos e vagas por bloco. Por padrao desativa a grade atual
+   * (blocos antigos continuam no historico das reservas).
+   */
+  async gerarGrade(body = {}) {
+    const abertura = validarHora(body.horarioAbertura, 'horarioAbertura');
+    const duracao = inteiroEntre(body.duracaoMinutos, 5, 480, 'duracaoMinutos');
+    const quantidade = inteiroEntre(body.quantidade, 1, 50, 'quantidade');
+    const capacidade = inteiroEntre(body.capacidadeMaxima, 1, CAPACIDADE_MAX, 'capacidadeMaxima');
+    if (body.substituirGrade !== undefined && typeof body.substituirGrade !== 'boolean') {
+      throw new RequisicaoInvalidaError('substituirGrade deve ser true ou false');
+    }
+    const substituir = body.substituirGrade !== false;
+
+    const [h, m] = abertura.split(':').map(Number);
+    if (h * 60 + m + duracao * quantidade > 24 * 60 - 1) {
+      throw new RequisicaoInvalidaError('A grade passa da meia-noite. Reduza a quantidade ou a duracao.');
+    }
+    return this.repo.gerarGrade({ abertura, duracao, quantidade, capacidade, substituir });
   }
 
   /** DELETE: bloqueia se ja houve reservas (historico); nesse caso o caminho e PATCH { ativo: false } */

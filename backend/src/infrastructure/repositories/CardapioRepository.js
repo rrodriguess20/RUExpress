@@ -9,6 +9,7 @@ const COLUNAS = {
   pratoPrincipal: 'prato_principal',
   acompanhamento: 'acompanhamento',
   bebida: 'bebida',
+  opcaoVegetariana: 'opcao_vegetariana',
 };
 
 class CardapioRepository {
@@ -45,11 +46,11 @@ class CardapioRepository {
   }
 
   /** CREATE - lanca erro 23505 (unique_violation) se a data ja tiver cardapio */
-  async criar({ data, descricao, pratoPrincipal, acompanhamento, bebida }) {
+  async criar({ data, descricao, pratoPrincipal, acompanhamento, bebida, opcaoVegetariana }) {
     const r = await query(
-      `INSERT INTO cardapios (data, descricao, prato_principal, acompanhamento, bebida)
-       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [data, descricao, pratoPrincipal ?? null, acompanhamento ?? null, bebida ?? null],
+      `INSERT INTO cardapios (data, descricao, prato_principal, acompanhamento, bebida, opcao_vegetariana)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [data, descricao, pratoPrincipal ?? null, acompanhamento ?? null, bebida ?? null, opcaoVegetariana ?? null],
     );
     return r.rows[0];
   }
@@ -81,17 +82,18 @@ class CardapioRepository {
    * quando nao enviada; no caminho de atualizacao o COALESCE($2, ...) abaixo
    * continua usando o parametro original (nulo) e preserva o valor atual.
    */
-  async upsert({ data, descricao, pratoPrincipal, acompanhamento, bebida }) {
+  async upsert({ data, descricao, pratoPrincipal, acompanhamento, bebida, opcaoVegetariana }) {
     const r = await query(
-      `INSERT INTO cardapios (data, descricao, prato_principal, acompanhamento, bebida)
-       VALUES ($1, COALESCE($2::text, ''), $3, $4, $5)
+      `INSERT INTO cardapios (data, descricao, prato_principal, acompanhamento, bebida, opcao_vegetariana)
+       VALUES ($1, COALESCE($2::text, ''), $3, $4, $5, $6)
        ON CONFLICT (data) DO UPDATE SET
-         descricao       = COALESCE($2, cardapios.descricao),
-         prato_principal = COALESCE($3, cardapios.prato_principal),
-         acompanhamento  = COALESCE($4, cardapios.acompanhamento),
-         bebida          = COALESCE($5, cardapios.bebida)
+         descricao          = COALESCE($2, cardapios.descricao),
+         prato_principal    = COALESCE($3, cardapios.prato_principal),
+         acompanhamento     = COALESCE($4, cardapios.acompanhamento),
+         bebida             = COALESCE($5, cardapios.bebida),
+         opcao_vegetariana  = COALESCE($6, cardapios.opcao_vegetariana)
        RETURNING *`,
-      [data, descricao ?? null, pratoPrincipal ?? null, acompanhamento ?? null, bebida ?? null],
+      [data, descricao ?? null, pratoPrincipal ?? null, acompanhamento ?? null, bebida ?? null, opcaoVegetariana ?? null],
     );
     return r.rows[0];
   }

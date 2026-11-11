@@ -12,6 +12,7 @@ const { UsuarioController } = require('./presentation/controllers/UsuarioControl
 const { ReservaController } = require('./presentation/controllers/ReservaController');
 const { ValidacaoController } = require('./presentation/controllers/ValidacaoController');
 const { AuthController } = require('./presentation/controllers/AuthController');
+const { ConfiguracaoController } = require('./presentation/controllers/ConfiguracaoController');
 const { errorHandler, notFound } = require('./presentation/middlewares/errorHandler');
 const { buildRoutes } = require('./presentation/routes');
 const { testarConexao } = require('./infrastructure/db/pool');
@@ -37,6 +38,7 @@ function createApp() {
   const reservaController = new ReservaController();
   const validacaoController = new ValidacaoController();
   const authController = new AuthController();
+  const configuracaoController = new ConfiguracaoController();
 
   app.use('/api', buildRoutes({
     cardapioController,
@@ -46,6 +48,7 @@ function createApp() {
     reservaController,
     validacaoController,
     authController,
+    configuracaoController,
   }));
 
   app.get('/health', (req, res) => res.json({ status: 'OK', mensagem: 'Servidor no ar.' }));

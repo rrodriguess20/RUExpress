@@ -40,6 +40,28 @@ class BlocoRepository {
     return r.rows[0] || null;
   }
 
+  /**
+   * RF021 - cria a grade inteira numa unica instrucao SQL (atomica).
+   * Com `substituir`, desativa os blocos ativos antes de criar os novos.
+   */
+  async gerarGrade({ abertura, duracao, quantidade, capacidade, substituir }) {
+    const r = await query(
+      `WITH desativados AS (
+         UPDATE blocos_horario SET ativo = false WHERE ativo = true AND $5::boolean RETURNING id
+       )
+       INSERT INTO blocos_horario (titulo, horario_inicio, horario_fim, capacidade_maxima, ativo)
+       SELECT 'Bloco ' || (i + 1),
+              ($1::time + make_interval(mins => i * $2::int)),
+              ($1::time + make_interval(mins => (i + 1) * $2::int)),
+              $3::int,
+              true
+         FROM generate_series(0, $4::int - 1) AS i
+       RETURNING *`,
+      [abertura, duracao, capacidade, quantidade, substituir]
+    );
+    return r.rows;
+  }
+
   /** Quantas reservas (de qualquer dia/status) apontam para o bloco */
   async contarReservas(id) {
     const r = await query('SELECT COUNT(*) AS total FROM reservas WHERE bloco_id = $1', [id]);
