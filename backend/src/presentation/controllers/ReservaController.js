@@ -6,7 +6,7 @@ const { BlocoRepository } = require('../../infrastructure/repositories/BlocoRepo
 const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
 const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
 const { gerarQrCodeDataUrl } = require('../../infrastructure/qrcode/gerarQrCode');
-const { janelaDoBloco, formatarDataHora } = require('../../domain/janelaReserva');
+const { janelaDoBloco, formatarDataHora, dataLocalISO } = require('../../domain/janelaReserva');
 const { AcessoNegadoError } = require('../../domain/erros/AppErros');
 
 const reservaRepository = new ReservaRepository();
@@ -27,6 +27,7 @@ class ReservaController {
   constructor() {
     this.reservar = this.reservar.bind(this);
     this.minhaReserva = this.minhaReserva.bind(this);
+    this.historico = this.historico.bind(this);
     this.trocar = this.trocar.bind(this);
     this.cancelar = this.cancelar.bind(this);
   }
@@ -97,6 +98,18 @@ class ReservaController {
         bloco,
         entrada: { inicio: janela.inicio, fim: janela.fim },
       });
+    } catch (err) { next(err); }
+  }
+
+  /** Historico de refeicoes anteriores do aluno logado (paginado) */
+  async historico(req, res, next) {
+    try {
+      const limite = Math.min(Math.max(parseInt(req.query.limite, 10) || 20, 1), 100);
+      const pagina = Math.max(parseInt(req.query.pagina, 10) || 1, 1);
+      const { itens, total } = await reservaRepository.listarHistoricoDoUsuario(
+        req.usuario.id, dataLocalISO(), { limite, deslocamento: (pagina - 1) * limite }
+      );
+      res.json({ status: 'OK', total, pagina, limite, itens });
     } catch (err) { next(err); }
   }
 

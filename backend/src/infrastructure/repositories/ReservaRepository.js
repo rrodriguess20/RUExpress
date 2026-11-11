@@ -3,6 +3,34 @@
 const { query } = require('../db/pool');
 
 class ReservaRepository {
+  /**
+   * Historico do aluno: reservas de dias anteriores a `antesDe` (YYYY-MM-DD),
+   * mais recentes primeiro, com o cardapio do dia, o bloco e a entrada (check-in).
+   */
+  async listarHistoricoDoUsuario(usuarioId, antesDe, { limite, deslocamento }) {
+    const total = await query(
+      `SELECT COUNT(*) AS total FROM reservas r JOIN cardapios c ON c.id = r.cardapio_id
+        WHERE r.usuario_id = $1 AND c.data < $2`,
+      [usuarioId, antesDe]
+    );
+    const itens = await query(
+      `SELECT r.id, r.codigo_qr, r.status, r.tipo_refeicao, r.via_encaixe,
+              c.data AS data_servico, c.descricao, c.prato_principal, c.acompanhamento,
+              c.bebida, c.opcao_vegetariana,
+              b.titulo AS bloco_titulo, b.horario_inicio, b.horario_fim,
+              cf.check_in
+         FROM reservas r
+         JOIN cardapios c ON c.id = r.cardapio_id
+         JOIN blocos_horario b ON b.id = r.bloco_id
+         LEFT JOIN controle_fluxo cf ON cf.reserva_id = r.id
+        WHERE r.usuario_id = $1 AND c.data < $2
+        ORDER BY c.data DESC, b.horario_inicio DESC
+        LIMIT $3 OFFSET $4`,
+      [usuarioId, antesDe, limite, deslocamento]
+    );
+    return { itens: itens.rows, total: Number(total.rows[0].total) };
+  }
+
   /** RF006 - reserva ativa do usuario para um cardapio (dia) especifico */
   async buscarAtivaDoUsuarioNoDia(usuarioId, cardapioId) {
     const r = await query(

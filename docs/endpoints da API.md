@@ -38,6 +38,7 @@ Datas usam o formato `YYYY-MM-DD` e horários `HH:MM`. Respostas de sucesso traz
 | GET | `/api/aluno/blocos?data=` | Público | Grade de blocos do dia com vagas ocupadas e restantes (RF002/RF003). Só mostra blocos ativos |
 | GET | `/api/aluno/blocos/estimativa-espera?data=&blocoId=` | Público | Estimativa de espera em minutos a partir da ocupação do bloco (RF011) |
 | POST | `/api/aluno/reservas` | ALUNO | Reserva um bloco (`data`, `blocoId`, `tipoRefeicao`). A reserva é do aluno logado e devolve o código e o `qrCode` (imagem PNG em data URL do QR). 409 se já tem reserva no dia, o bloco encerrou, ainda não abriu (ver antecedência) ou está lotado (RF004 a RF007) |
+| GET | `/api/aluno/reservas/historico?pagina=&limite=` | ALUNO | Refeições de dias anteriores do aluno logado, mais recentes primeiro, com cardápio, bloco, status e entrada (`check_in`). Paginado (`limite` até 100) |
 | GET | `/api/aluno/reservas/minha?data=` | ALUNO | Passe do dia: reserva ativa do aluno com o `qrCode`, o bloco e o horário de entrada. 404 se não houver reserva na data (RF007/RF008) |
 | PUT | `/api/aluno/reservas/trocar-bloco` | ALUNO | Troca a própria reserva para outro bloco (`data`, `codigo`, `novoBlocoId`) (RF009) |
 | POST | `/api/aluno/reservas/cancelar` | ALUNO | Cancela a própria reserva pelo `codigo` (RF010) |
