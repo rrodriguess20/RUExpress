@@ -1,22 +1,37 @@
 'use strict';
 
-const { config } = require('../../config');
+const { AuthService } = require('../../application/AuthService');
+const { NaoAutorizadoError, AcessoNegadoError } = require('../../domain/erros/AppErros');
+
+const auth = new AuthService();
 
 /**
- * RF012 - exige senha (header x-cozinha-senha) para acessar as rotas da
- * cozinha e da portaria. Comparacao simples com a variavel de ambiente
- * COZINHA_SENHA - o hash/autenticacao definitiva fica para a camada de
- * Infraestrutura quando ela for implementada.
+ * Exige login: header `Authorization: Bearer <token>` (token vindo de POST /api/auth/login).
+ * Em caso de sucesso, `req.usuario` = { id, nome, email, tipo, criado_em } (lido do banco a cada requisicao).
  */
-function autenticacaoCozinha(req, res, next) {
-  const senha = req.header('x-cozinha-senha');
-  if (!senha) {
-    return res.status(401).json({ status: 'ERRO', mensagem: 'Senha nao informada no header x-cozinha-senha.' });
-  }
-  if (senha !== config.cozinhaSenha) {
-    return res.status(401).json({ status: 'ERRO', mensagem: 'Senha incorreta.' });
-  }
-  next();
+async function autenticar(req, res, next) {
+  try {
+    const cabecalho = req.header('authorization');
+    if (!cabecalho) throw new NaoAutorizadoError('Token nao informado. Envie o header Authorization: Bearer <token>.');
+    const partes = cabecalho.trim().split(/\s+/);
+    if (partes.length !== 2 || partes[0].toLowerCase() !== 'bearer') {
+      throw new NaoAutorizadoError('Header Authorization deve estar no formato: Bearer <token>.');
+    }
+    req.usuario = await auth.autenticarToken(partes[1]);
+    next();
+  } catch (err) { next(err); }
 }
 
-module.exports = { autenticacaoCozinha };
+/** Exige que o usuario logado tenha um dos perfis informados (usar depois de `autenticar`). */
+function exigirTipo(...tipos) {
+  return (req, res, next) => {
+    if (!req.usuario || !tipos.includes(req.usuario.tipo)) {
+      return next(new AcessoNegadoError(
+        `Acesso negado: esta rota exige perfil ${tipos.join(' ou ')} (seu perfil: ${req.usuario ? req.usuario.tipo : 'nenhum'}).`,
+      ));
+    }
+    next();
+  };
+}
+
+module.exports = { autenticar, exigirTipo };

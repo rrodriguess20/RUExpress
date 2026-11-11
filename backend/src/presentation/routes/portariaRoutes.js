@@ -2,11 +2,10 @@
 
 const { Router } = require('express');
 const { validar } = require('../middlewares/validacao');
-const { autenticacaoCozinha } = require('../middlewares/authMiddleware');
 
 function portariaRoutes({ validacaoController }) {
   const router = Router();
-  router.use(autenticacaoCozinha); // RF012
+  // RF012 - autenticacao (Bearer) e perfil PORTARIA/COZINHA sao exigidos em routes/index.js
 
   router.post('/validar', validar({ body: ['codigo'] }), validacaoController.validar);       // RF013/RF014/RF015
   router.post('/confirmar', validar({ body: ['codigo'] }), validacaoController.confirmar);   // RF016

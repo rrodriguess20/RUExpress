@@ -1,71 +1,49 @@
 import '../style.css'
 import '../styles/home.css'
+import '../styles/passe.css'
+import { api, getSession, toApiDate } from '../services/api.js'
 
 const studentName = document.querySelector('#student-name')
 const currentDate = document.querySelector('#current-date')
 
 const noReservation = document.querySelector('#no-reservation')
 const reservation = document.querySelector('#reservation')
+const reservationTime = document.querySelector('#reservation-time')
 
 const scheduleButton = document.querySelector('#schedule-button')
 const qrButton = document.querySelector('#qr-button')
 
-// Usuário atualmente logado
-const currentUser = sessionStorage.getItem('currentUser')
+// Sessão do aluno logado (token + dados do usuário)
+const session = getSession()
 
 // Se acessar a Home sem passar pelo login
-if (!currentUser) {
+if (!session) {
   window.location.href = '/index.html'
 }
 
-// Dados temporários até existir identificação real do aluno pela API
-const student = {
-  name: 'Estudante'
-}
-
-studentName.textContent = student.name
-
 const today = new Date()
+const todayApi = toApiDate(today)
+
+studentName.textContent = session?.usuario.nome.split(' ')[0] || 'Estudante'
 
 currentDate.textContent = today.toLocaleDateString('pt-BR', {
   day: '2-digit',
   month: 'long'
 })
 
-// Recupera somente a reserva do usuário atualmente logado
-function getReservation() {
-  if (!currentUser) {
-    return null
-  }
+// Passe (reserva ativa de hoje) carregado da API, com o QR Code
+let passe = null
 
-  const reservationKey = `ruExpressReservation_${currentUser}`
-
-  const savedReservation = localStorage.getItem(reservationKey)
-
-  if (!savedReservation) {
-    return null
-  }
-
-  try {
-    return JSON.parse(savedReservation)
-  } catch (error) {
-    console.error('Erro ao carregar reserva:', error)
-
-    localStorage.removeItem(reservationKey)
-
-    return null
-  }
+function formatarHora(isoTime) {
+  // "11:00:00" -> "11:00"
+  return isoTime ? isoTime.slice(0, 5) : ''
 }
 
 function renderReservationState() {
-  const savedReservation = getReservation()
-
-  if (savedReservation) {
+  if (passe) {
     noReservation.classList.add('hidden')
     reservation.classList.remove('hidden')
-
-    updateReservationTime(savedReservation.horario)
-
+    reservationTime.textContent = `${formatarHora(passe.bloco.horario_inicio)} - ${formatarHora(passe.bloco.horario_fim)}`
     return
   }
 
@@ -73,51 +51,55 @@ function renderReservationState() {
   reservation.classList.add('hidden')
 }
 
-function updateReservationTime(time) {
-  if (!time) {
-    return
-  }
+async function carregarReserva() {
+  const { ok, status, data } = await api(`/aluno/reservas/minha?data=${todayApi}`, { token: session?.token })
 
-  const reservationTime =
-    reservation.querySelector('[data-reservation-time]') ||
-    reservation.querySelector('.reservation-time')
-
-  if (reservationTime) {
-    reservationTime.textContent = time
-    return
-  }
-
-  const elements = reservation.querySelectorAll(
-    'strong, span, p, h2, h3'
-  )
-
-  for (const element of elements) {
-    if (
-      /\d{2}:\d{2}\s*-\s*\d{2}:\d{2}/.test(
-        element.textContent
-      )
-    ) {
-      element.textContent = time
+  if (ok) {
+    passe = data
+  } else {
+    passe = null
+    // 404 = sem reserva hoje (normal). Outros erros não limpam a tela silenciosamente.
+    if (status === 401) {
+      window.location.href = '/index.html'
       return
     }
+    if (status !== 404) console.warn(data.mensagem)
   }
+  renderReservationState()
+}
+
+function abrirPasse() {
+  if (!passe) {
+    alert('Nenhuma refeição agendada para hoje.')
+    return
+  }
+
+  const overlay = document.createElement('div')
+  overlay.className = 'qr-overlay'
+  overlay.innerHTML = `
+    <div class="qr-modal" role="dialog" aria-modal="true" aria-label="Passe de refeição">
+      <h3>Seu passe</h3>
+      <p>Apresente este QR Code na portaria.</p>
+      <img src="${passe.reserva.qrCode}" alt="QR Code da sua reserva" />
+      <p class="qr-codigo">Código: <strong></strong></p>
+      <p class="qr-horario">${formatarHora(passe.bloco.horario_inicio)} - ${formatarHora(passe.bloco.horario_fim)}</p>
+      <button type="button" class="primary-button qr-fechar">Fechar</button>
+    </div>
+  `
+  overlay.querySelector('.qr-codigo strong').textContent = passe.reserva.codigo_qr
+
+  const fechar = () => overlay.remove()
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) fechar()
+  })
+  overlay.querySelector('.qr-fechar').addEventListener('click', fechar)
+  document.body.appendChild(overlay)
 }
 
 scheduleButton.addEventListener('click', () => {
   window.location.href = '/agendamento.html'
 })
 
-qrButton.addEventListener('click', () => {
-  const savedReservation = getReservation()
+qrButton.addEventListener('click', abrirPasse)
 
-  if (!savedReservation) {
-    alert('Nenhuma refeição agendada.')
-    return
-  }
-
-  alert(
-    `QR Code da refeição será exibido aqui.\nHorário: ${savedReservation.horario}`
-  )
-})
-
-renderReservationState()
+if (session) carregarReserva()

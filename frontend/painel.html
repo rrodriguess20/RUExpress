@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Painel da portaria e da cozinha - RU Express" />
+    <title>RU Express | Painel</title>
+  </head>
+
+  <body>
+    <header class="panel-header">
+      <div class="panel-brand">
+        <img src="/images/logo.jpeg" alt="RU Express" />
+        <div>
+          <p class="panel-label">RU Express</p>
+          <h1>Painel de acesso</h1>
+        </div>
+      </div>
+
+      <div class="panel-user">
+        <div>
+          <strong id="user-name"></strong>
+          <span id="user-role"></span>
+        </div>
+        <a class="ghost-button link-button" id="link-cozinha" href="/cozinha.html" hidden>Cozinha</a>
+        <button type="button" class="ghost-button" id="logout-button">Sair</button>
+      </div>
+    </header>
+
+    <main class="panel-main">
+      <!-- RF013 a RF016: leitura do QR Code, entrada manual, validação e liberação -->
+      <section class="panel-card" aria-labelledby="validar-titulo">
+        <div class="card-header">
+          <h2 id="validar-titulo">Validar entrada</h2>
+          <p>Leia o QR Code do passe do aluno ou digite o código da reserva.</p>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" id="tab-camera" role="tab" aria-selected="true" aria-controls="panel-camera">Ler QR Code</button>
+          <button type="button" class="tab" id="tab-manual" role="tab" aria-selected="false" aria-controls="panel-manual">Digitar código</button>
+        </div>
+
+        <div id="panel-camera" role="tabpanel" aria-labelledby="tab-camera">
+          <div class="camera-box">
+            <video id="camera-video" playsinline muted hidden></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <p id="camera-status" class="status-text">A câmera ainda não está ativa.</p>
+          </div>
+          <div class="button-row">
+            <button type="button" class="primary-button" id="camera-start">Ativar câmera</button>
+            <button type="button" class="ghost-button" id="camera-stop" hidden>Desligar câmera</button>
+          </div>
+        </div>
+
+        <div id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+          <form id="manual-form" class="manual-form" autocomplete="off">
+            <label for="manual-code">Código da reserva</label>
+            <div class="button-row">
+              <input id="manual-code" type="text" maxlength="16" placeholder="Ex.: 3F9A1C0B" required />
+              <button type="submit" class="primary-button">Validar</button>
+            </div>
+          </form>
+        </div>
+
+        <article id="resultado" class="resultado" hidden aria-live="polite">
+          <h3 id="resultado-titulo"></h3>
+          <p id="resultado-mensagem"></p>
+          <dl id="resultado-detalhes" class="detalhes"></dl>
+          <img id="resultado-qr" alt="QR Code da reserva" hidden />
+          <div class="button-row">
+            <button type="button" class="primary-button" id="confirmar-entrada" hidden>Liberar entrada</button>
+            <button type="button" class="ghost-button" id="nova-leitura">Nova leitura</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- RF021: antecedência das reservas (somente cozinha) -->
+      <section class="panel-card" id="config-section" aria-labelledby="config-titulo" hidden>
+        <div class="card-header">
+          <h2 id="config-titulo">Antecedência das reservas</h2>
+          <p>Defina com quanto tempo antes do início de cada bloco o aluno já pode reservar.</p>
+        </div>
+
+        <form id="config-form" class="config-form">
+          <div class="button-row">
+            <input id="antecedencia-valor" type="number" min="0" step="1" required aria-label="Quantidade" />
+            <select id="antecedencia-unidade" aria-label="Unidade">
+              <option value="1">minutos</option>
+              <option value="60">horas</option>
+              <option value="1440">dias</option>
+            </select>
+            <button type="submit" class="primary-button">Salvar</button>
+          </div>
+          <p id="config-ajuda" class="help-text"></p>
+          <p id="config-mensagem" class="message hidden"></p>
+        </form>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/painel.js"></script>
+  </body>
+</html>

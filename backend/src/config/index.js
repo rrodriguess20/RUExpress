@@ -4,14 +4,31 @@ require('dotenv').config();
 
 /**
  * Configuracao central da aplicacao.
- * Nesta etapa (esqueleto da API) so existem as variaveis minimas para o
- * servidor subir e para o middleware de autenticacao da cozinha funcionar.
- * Conforme as camadas de Dominio/Aplicacao/Infraestrutura forem
- * implementadas, novas variaveis (banco de dados, etc.) entram aqui.
+ * Variaveis de ambiente: porta, CORS, banco de dados, segredo/validade do
+ * token de login (JWT) e conta inicial da cozinha.
  */
+const crypto = require('crypto');
+
+// Segredo usado para assinar os tokens de login (JWT). Em producao e obrigatorio;
+// em desenvolvimento, se faltar, gera um aleatorio (os tokens deixam de valer quando o servidor reinicia).
+let jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret) {
+  if (process.env.NODE_ENV === 'production') throw new Error('JWT_SECRET e obrigatorio em producao.');
+  jwtSecret = crypto.randomBytes(32).toString('hex');
+  // eslint-disable-next-line no-console
+  console.warn('[aviso] JWT_SECRET nao definido: usando um segredo temporario (logins expiram ao reiniciar o servidor).');
+}
+
 const config = {
   port: process.env.PORT || 3000,
-  cozinhaSenha: process.env.COZINHA_SENHA || 'ru123',
+  jwtSecret,
+  jwtExpira: process.env.JWT_EXPIRA || '8h',
+  // Conta inicial da cozinha, criada na subida do servidor se ainda nao existir nenhum usuario COZINHA.
+  seedCozinha: {
+    nome: process.env.SEED_COZINHA_NOME || 'Administrador da Cozinha',
+    email: process.env.SEED_COZINHA_EMAIL,
+    senha: process.env.SEED_COZINHA_SENHA,
+  },
   corsOrigin: process.env.CORS_ORIGIN || '*',
   // Conexao com o Postgres (Supabase). Veja .env.example para o formato.
   databaseUrl: process.env.DATABASE_URL,

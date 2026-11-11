@@ -1,0 +1,126 @@
+'use strict';
+
+const { BlocoRepository } = require('../infrastructure/repositories/BlocoRepository');
+const { validarId } = require('./CardapioService');
+const { RequisicaoInvalidaError, NaoEncontradoError, ConflitoError } = require('../domain/erros/AppErros');
+
+const TITULO_MAX = 100;
+const CAPACIDADE_MAX = 10000;
+const REGEX_HORA = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+const CAMPOS = ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima', 'ativo'];
+
+/** Aceita HH:MM ou HH:MM:SS e devolve sempre HH:MM:SS */
+function validarHora(valor, campo) {
+  if (typeof valor !== 'string' || !REGEX_HORA.test(valor.trim())) {
+    throw new RequisicaoInvalidaError(`${campo} deve estar no formato HH:MM (00:00 a 23:59)`);
+  }
+  const v = valor.trim();
+  return v.length === 5 ? `${v}:00` : v;
+}
+
+/** Valida e normaliza so as chaves que vieram no corpo (ausente = nao mexer) */
+function normalizar(body) {
+  const s = {};
+  if (body.titulo !== undefined) {
+    if (typeof body.titulo !== 'string') throw new RequisicaoInvalidaError('titulo deve ser texto');
+    const t = body.titulo.trim();
+    if (!t) throw new RequisicaoInvalidaError('titulo nao pode ser vazio');
+    if (t.length > TITULO_MAX) throw new RequisicaoInvalidaError(`titulo deve ter no maximo ${TITULO_MAX} caracteres`);
+    s.titulo = t;
+  }
+  if (body.horarioInicio !== undefined) s.horarioInicio = validarHora(body.horarioInicio, 'horarioInicio');
+  if (body.horarioFim !== undefined) s.horarioFim = validarHora(body.horarioFim, 'horarioFim');
+  if (body.capacidadeMaxima !== undefined) {
+    const n = body.capacidadeMaxima;
+    if (!Number.isInteger(n) || n <= 0 || n > CAPACIDADE_MAX) {
+      throw new RequisicaoInvalidaError(`capacidadeMaxima deve ser um inteiro entre 1 e ${CAPACIDADE_MAX}`);
+    }
+    s.capacidadeMaxima = n;
+  }
+  if (body.ativo !== undefined) {
+    if (typeof body.ativo !== 'boolean') throw new RequisicaoInvalidaError('ativo deve ser true ou false');
+    s.ativo = body.ativo;
+  }
+  return s;
+}
+
+function exigirIntervaloValido(inicio, fim) {
+  if (fim <= inicio) throw new RequisicaoInvalidaError('horarioFim deve ser depois de horarioInicio');
+}
+
+/** Casos de uso do CRUD de blocos de horario (templates de turno reutilizados todo dia). */
+class BlocoHorarioService {
+  constructor(repositorio = new BlocoRepository()) {
+    this.repo = repositorio;
+  }
+
+  async listar({ ativo } = {}) {
+    let filtro;
+    if (ativo !== undefined) {
+      if (ativo !== 'true' && ativo !== 'false') throw new RequisicaoInvalidaError('ativo deve ser true ou false');
+      filtro = ativo === 'true';
+    }
+    const blocos = await this.repo.listar({ ativo: filtro });
+    return { total: blocos.length, blocos };
+  }
+
+  async obterPorId(id) {
+    const bloco = await this.repo.buscarPorId(validarId(id));
+    if (!bloco) throw new NaoEncontradoError('Bloco de horario nao encontrado.');
+    return bloco;
+  }
+
+  async criar(body) {
+    const campos = normalizar(body);
+    for (const c of ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima']) {
+      if (campos[c] === undefined) throw new RequisicaoInvalidaError(`${c} e obrigatorio`);
+    }
+    exigirIntervaloValido(campos.horarioInicio, campos.horarioFim);
+    return this.repo.criar(campos);
+  }
+
+  /** PUT: troca todos os campos; `ativo` ausente volta para true */
+  async substituir(id, body) {
+    const idValido = validarId(id);
+    const campos = normalizar(body);
+    for (const c of ['titulo', 'horarioInicio', 'horarioFim', 'capacidadeMaxima']) {
+      if (campos[c] === undefined) throw new RequisicaoInvalidaError(`${c} e obrigatorio no PUT (use PATCH para edicao parcial)`);
+    }
+    exigirIntervaloValido(campos.horarioInicio, campos.horarioFim);
+    if (campos.ativo === undefined) campos.ativo = true;
+    const bloco = await this.repo.atualizar(idValido, campos);
+    if (!bloco) throw new NaoEncontradoError('Bloco de horario nao encontrado.');
+    return bloco;
+  }
+
+  /** PATCH: so o que vier; o intervalo e revalidado contra os valores atuais */
+  async atualizar(id, body) {
+    const idValido = validarId(id);
+    const campos = normalizar(body);
+    if (!CAMPOS.some((c) => campos[c] !== undefined)) {
+      throw new RequisicaoInvalidaError(`Informe ao menos um campo para alterar: ${CAMPOS.join(', ')}`);
+    }
+    const atual = await this.repo.buscarPorId(idValido);
+    if (!atual) throw new NaoEncontradoError('Bloco de horario nao encontrado.');
+    exigirIntervaloValido(campos.horarioInicio ?? atual.horario_inicio, campos.horarioFim ?? atual.horario_fim);
+    return this.repo.atualizar(idValido, campos);
+  }
+
+  /** DELETE: bloqueia se ja houve reservas (historico); nesse caso o caminho e PATCH { ativo: false } */
+  async excluir(id) {
+    const idValido = validarId(id);
+    const bloco = await this.repo.buscarPorId(idValido);
+    if (!bloco) throw new NaoEncontradoError('Bloco de horario nao encontrado.');
+    const reservas = await this.repo.contarReservas(idValido);
+    if (reservas > 0) {
+      throw new ConflitoError(
+        'Este bloco possui reservas vinculadas e nao pode ser excluido. Desative-o com PATCH { "ativo": false }.',
+        { reservasVinculadas: reservas },
+      );
+    }
+    await this.repo.remover(idValido);
+    return bloco;
+  }
+}
+
+module.exports = { BlocoHorarioService };

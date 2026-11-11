@@ -1,0 +1,224 @@
+/* =========================
+   RU EXPRESS - PAINEL DA COZINHA
+   ========================= */
+
+.day-bar label,
+.config-form label {
+  font-weight: bold;
+  color: var(--green-dark);
+}
+
+.day-bar .button-row {
+  margin-top: 6px;
+}
+
+#dia,
+#encaixe-busca,
+#encaixe-bloco,
+#cardapio-form input,
+#cardapio-form textarea,
+#grade-form input,
+.bloco-edit input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-dark);
+}
+
+#cardapio-form textarea {
+  resize: vertical;
+}
+
+.config-form {
+  display: grid;
+  gap: 8px;
+}
+
+.cozinha-tabs {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.encaixe-resumo {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+}
+
+.subtitulo {
+  margin: 24px 0 10px;
+  font-size: 1rem;
+  color: var(--green-dark);
+}
+
+/* ---------- Blocos (ocupação e lista) ---------- */
+.bloco-lista {
+  display: grid;
+  gap: 10px;
+}
+
+.bloco {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.bloco-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bloco-topo strong {
+  font-size: 1.05rem;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  background: var(--border);
+  color: var(--text-dark);
+}
+
+.chip.aberto {
+  background: #e3ecd0;
+  color: var(--green-dark);
+}
+
+.chip.lotado {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+.chip.fechado {
+  background: #fdf0d9;
+  color: #8a5a00;
+}
+
+.barra {
+  height: 10px;
+  margin: 10px 0 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--green-medium);
+  transition: width 0.4s ease;
+}
+
+.barra.cheia span {
+  background: #b3261e;
+}
+
+.bloco-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.bloco-edit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.bloco-edit input {
+  width: 110px;
+}
+
+/* ---------- Encaixe ---------- */
+.lista-simples {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.lista-simples button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-simples button.escolhido {
+  border-color: var(--green-medium);
+  background: #f1f5e6;
+}
+
+.lista-simples small {
+  color: var(--text-muted);
+}
+
+/* ---------- Indicadores ---------- */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.indicador {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+
+.indicador span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.indicador strong {
+  font-size: 2rem;
+  color: var(--green-dark);
+}
+
+/* ---------- Grade e zerar ---------- */
+.grid-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.grid-campos label {
+  display: grid;
+  gap: 6px;
+}
+
+.danger-button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #b3261e;
+  color: var(--white);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.danger-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
