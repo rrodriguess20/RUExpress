@@ -1,0 +1,72 @@
+
+/* Botão de logout compartilhado com o visual da Home */
+
+.sidebar-logout {
+  margin-top: auto;
+  width: 100%;
+}
+
+.sidebar-logout .logout-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sidebar-logout .logout-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.sidebar-logout .logout-button:focus-visible,
+.mobile-logout-button:focus-visible {
+  outline: 3px solid #e19823;
+  outline-offset: 2px;
+}
+
+/* Navegação inferior para dispositivos móveis */
+
+.mobile-navigation {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mobile-navigation .mobile-logout-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, #6b7466);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mobile-navigation .mobile-logout-button span {
+  font-size: 21px;
+}
+
+.mobile-navigation .mobile-logout-button small {
+  font-size: 11px;
+}
+
+.mobile-navigation .mobile-logout-button:hover {
+  color: var(--green-dark, #465a2c);
+}

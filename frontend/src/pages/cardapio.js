@@ -1,7 +1,11 @@
+import { setupLogout } from '../utils/logout.js'
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
 import { api, getSession, toApiDate } from '../services/api.js'
+
+import '../styles/logout.css'
+setupLogout()
 
 const sessao = getSession()
 

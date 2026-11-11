@@ -1,7 +1,11 @@
+import { setupLogout } from '../utils/logout.js'
 import '../style.css'
 import '../styles/agendamento.css'
 import '../styles/passe.css'
 import { api, getSession, toApiDate } from '../services/api.js'
+
+import '../styles/logout.css'
+setupLogout()
 
 const scheduleDate = document.querySelector('#schedule-date')
 const scheduleDay = document.querySelector('#schedule-day')
@@ -158,3 +162,4 @@ function hideMessage() {
 }
 
 if (session) carregarGrade(scheduleDay.value)
+

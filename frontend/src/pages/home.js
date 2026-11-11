@@ -1,7 +1,11 @@
+import { setupLogout } from '../utils/logout.js'
 import '../style.css'
 import '../styles/home.css'
 import '../styles/passe.css'
 import { api, getSession, toApiDate } from '../services/api.js'
+
+import '../styles/logout.css'
+setupLogout()
 
 const studentName = document.querySelector('#student-name')
 const currentDate = document.querySelector('#current-date')

@@ -1,8 +1,12 @@
+import { setupLogout } from '../utils/logout.js'
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
 import '../styles/perfil.css'
 import { api, getSession, clearSession } from '../services/api.js'
+
+import '../styles/logout.css'
+setupLogout()
 
 const PERFIS = { ALUNO: 'Aluno', COZINHA: 'Cozinha', PORTARIA: 'Portaria' }
 
