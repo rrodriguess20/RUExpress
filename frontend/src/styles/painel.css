@@ -1,0 +1,328 @@
+/* =========================
+   RU EXPRESS - PAINEL (PORTARIA / COZINHA)
+   Paleta: verde escuro #465A2C, verde médio #7B8F3A, amarelo #E19823
+   ========================= */
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  min-height: 100vh;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* ---------- Cabeçalho ---------- */
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  background: var(--green-dark);
+  color: var(--white);
+}
+
+.panel-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-brand img {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.panel-label {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.panel-brand h1 {
+  font-size: 1.25rem;
+}
+
+.panel-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-user div {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.panel-user span {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+/* ---------- Conteúdo ---------- */
+.panel-main {
+  display: grid;
+  gap: 20px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.panel-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.card-header {
+  margin-bottom: 16px;
+}
+
+.card-header h2 {
+  color: var(--green-dark);
+  font-size: 1.2rem;
+}
+
+.card-header p,
+.help-text,
+.status-text {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* ---------- Abas ---------- */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.tab {
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--white);
+  color: var(--green-dark);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- Câmera ---------- */
+.camera-box {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+#camera-video {
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #000;
+}
+
+/* ---------- Botões e campos ---------- */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.primary-button,
+.ghost-button {
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary-button {
+  border: 0;
+  background: var(--yellow);
+  color: var(--text-dark);
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ghost-button {
+  border: 1px solid var(--white);
+  background: transparent;
+  color: var(--white);
+}
+
+.panel-card .ghost-button {
+  border-color: var(--green-dark);
+  color: var(--green-dark);
+}
+
+.manual-form,
+.config-form {
+  display: grid;
+  gap: 8px;
+}
+
+.manual-form label {
+  font-weight: bold;
+  color: var(--green-dark);
+}
+
+#manual-code,
+#antecedencia-valor,
+#antecedencia-unidade {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-dark);
+}
+
+#manual-code {
+  flex: 1 1 200px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+#antecedencia-valor {
+  width: 110px;
+}
+
+/* ---------- Resultado da validação (RF015) ---------- */
+.resultado {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--background);
+}
+
+.resultado h3 {
+  font-size: 1.3rem;
+  margin-bottom: 4px;
+}
+
+.resultado > p {
+  margin-bottom: 12px;
+}
+
+.resultado.liberado {
+  border-color: var(--green-medium);
+  background: #f1f5e6;
+}
+
+.resultado.liberado h3 {
+  color: var(--green-dark);
+}
+
+.resultado.negado {
+  border-color: #b3261e;
+  background: #fbeceb;
+}
+
+.resultado.negado h3 {
+  color: #b3261e;
+}
+
+.detalhes {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.detalhes div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.detalhes dt {
+  color: var(--text-muted);
+}
+
+.detalhes dd {
+  font-weight: bold;
+  text-align: right;
+}
+
+#resultado-qr {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+}
+
+.resultado .button-row {
+  justify-content: flex-end;
+}
+
+.resultado .ghost-button {
+  color: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+/* ---------- Mensagens ---------- */
+.message {
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.message.success {
+  background: #f1f5e6;
+  color: var(--green-dark);
+}
+
+.message.error {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+@media (max-width: 480px) {
+  .panel-user {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .panel-user div {
+    text-align: left;
+  }
+
+  .resultado .button-row {
+    justify-content: stretch;
+  }
+
+  .resultado .button-row button {
+    flex: 1 1 100%;
+  }
+}
+
+.hidden {
+  display: none !important;
+}

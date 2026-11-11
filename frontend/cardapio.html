@@ -1,143 +1,72 @@
-
 <!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <meta
-      name="description"
-      content="Consulte o cardápio semanal do Restaurante Universitário."
-    />
-
-    <title>Cardápio Semanal | RU Express</title>
-
-    <link rel="stylesheet" href="/src/styles/cardapio.css" />
-    <script type="module" src="/src/pages/cardapio.js"></script>
+    <meta name="description" content="Cardápio do dia - RU Express" />
+    <title>RU Express | Cardápio</title>
   </head>
 
   <body>
-    <div class="app-container">
+    <div class="app-layout">
 
-      <!-- BARRA LATERAL -->
       <aside class="sidebar">
-        <div class="brand">
-          <img src="/images/logo.jpeg" alt="Logo RU Express" />
-          <h2>RU Express</h2>
+        <div class="sidebar-logo">
+          <img src="/images/logo.jpeg" alt="RU Express" />
         </div>
 
-        <nav class="sidebar-nav" aria-label="Navegação principal">
-          <a href="/home.html">
-            <span aria-hidden="true">⌂</span>
-            Início
+        <nav class="navigation">
+          <a href="/home.html" class="nav-item active">
+            <span class="nav-icon">⌂</span>
+            <span>Início</span>
           </a>
 
-          <a href="/agendamento.html">
-            <span aria-hidden="true">◷</span>
-            Agendamento
+          <a href="/historico.html" class="nav-item">
+            <span class="nav-icon">◷</span>
+            <span>Histórico</span>
           </a>
 
-          <a
-            href="/cardapio.html"
-            class="active"
-            aria-current="page"
-          >
-            <span aria-hidden="true">▣</span>
-            Cardápio
+          <a href="/perfil.html" class="nav-item">
+            <span class="nav-icon">○</span>
+            <span>Perfil</span>
           </a>
         </nav>
-
-        <a href="/home.html" class="back-link">
-          ← Voltar ao início
-        </a>
       </aside>
 
-      <!-- CONTEÚDO -->
-      <main class="main-content">
+      <main class="refeicoes-page">
+      <a href="/home.html" class="back-link">← Voltar para o início</a>
 
-        <header class="page-header">
-          <div>
-            <span class="eyebrow">
-              Restaurante Universitário
-            </span>
+      <header class="refeicoes-header">
+        <p class="header-label">RU Express</p>
+        <h1>Cardápio de hoje</h1>
+        <p id="cardapio-data" class="refeicoes-data"></p>
+      </header>
 
-            <h1>Cardápio Semanal</h1>
+      <section class="refeicoes-card" id="cardapio-conteudo" aria-live="polite">
+        <p class="refeicoes-vazio">Carregando cardápio...</p>
+      </section>
+    </main>
 
-            <p>
-              Confira as refeições disponíveis e organize sua semana.
-            </p>
-          </div>
-        </header>
+      <nav class="mobile-navigation">
+        <a href="/home.html" class="mobile-nav-item active">
+          <span>⌂</span>
+          <small>Início</small>
+        </a>
 
-        <section class="menu-panel" aria-label="Cardápio da semana">
+        <a href="/historico.html" class="mobile-nav-item">
+          <span>◷</span>
+          <small>Histórico</small>
+        </a>
 
-          <!-- NAVEGAÇÃO SEMANAL -->
-          <div class="week-navigation">
-
-            <button
-              id="previous-week"
-              type="button"
-              aria-label="Visualizar semana anterior"
-              title="Semana anterior"
-            >
-              ←
-            </button>
-
-            <div class="week-title">
-              <h2 id="week-label">Carregando semana...</h2>
-
-              <span id="week-subtitle">
-                Segunda a sexta-feira
-              </span>
-
-              <div>
-                <button
-                  id="current-week"
-                  class="current-week-button"
-                  type="button"
-                >
-                  Semana atual
-                </button>
-              </div>
-            </div>
-
-            <button
-              id="next-week"
-              type="button"
-              aria-label="Visualizar próxima semana"
-              title="Próxima semana"
-            >
-              →
-            </button>
-
-          </div>
-
-          <!-- MENSAGENS -->
-          <p
-            id="menu-feedback"
-            class="menu-feedback"
-            role="status"
-            aria-live="polite"
-          ></p>
-
-          <!-- CARDÁPIOS GERADOS PELO JAVASCRIPT -->
-          <div class="table-container">
-  <table class="menu-table">
-    <thead>
-      <tr>
-        <th scope="col">Dia</th>
-        <th scope="col">Data</th>
-        <th scope="col">Refeição</th>
-        <th scope="col">Situação</th>
-      </tr>
-    </thead>
-    <tbody id="menu-table-body"></tbody>
-  </table>
-</div>
-
-        </section>
-      </main>
+        <a href="/perfil.html" class="mobile-nav-item">
+          <span>○</span>
+          <small>Perfil</small>
+        </a>
+      </nav>
 
     </div>
+
+
+    <script type="module" src="/src/pages/cardapio.js"></script>
   </body>
 </html>

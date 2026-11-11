@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Perfil do aluno - RU Express" />
+    <title>RU Express | Perfil</title>
+  </head>
+
+  <body>
+    <div class="app-layout">
+
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <img src="/images/logo.jpeg" alt="RU Express" />
+        </div>
+
+        <nav class="navigation">
+          <a href="/home.html" class="nav-item">
+            <span class="nav-icon">⌂</span>
+            <span>Início</span>
+          </a>
+
+          <a href="/historico.html" class="nav-item">
+            <span class="nav-icon">◷</span>
+            <span>Histórico</span>
+          </a>
+
+          <a href="/perfil.html" class="nav-item active">
+            <span class="nav-icon">○</span>
+            <span>Perfil</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="refeicoes-page">
+      <a href="/home.html" class="back-link">← Voltar para o início</a>
+
+      <header class="refeicoes-header">
+        <p class="header-label">RU Express</p>
+        <h1>Meu perfil</h1>
+      </header>
+
+      <section class="refeicoes-card perfil-card" aria-live="polite">
+        <div class="perfil-avatar" id="perfil-avatar" aria-hidden="true">?</div>
+
+        <dl class="perfil-dados" id="perfil-dados">
+          <div><dt>Nome</dt><dd id="perfil-nome">Carregando...</dd></div>
+          <div><dt>E-mail</dt><dd id="perfil-email"></dd></div>
+          <div><dt>Perfil</dt><dd id="perfil-tipo"></dd></div>
+          <div><dt>Conta criada em</dt><dd id="perfil-criado"></dd></div>
+        </dl>
+
+        <p id="perfil-mensagem" class="message hidden"></p>
+
+        <div class="perfil-acoes">
+          <a href="/historico.html" class="ghost-button link-button">Ver histórico</a>
+          <button type="button" class="danger-button" id="sair-botao">Sair da conta</button>
+        </div>
+      </section>
+    </main>
+
+      <nav class="mobile-navigation">
+        <a href="/home.html" class="mobile-nav-item">
+          <span>⌂</span>
+          <small>Início</small>
+        </a>
+
+        <a href="/historico.html" class="mobile-nav-item">
+          <span>◷</span>
+          <small>Histórico</small>
+        </a>
+
+        <a href="/perfil.html" class="mobile-nav-item active">
+          <span>○</span>
+          <small>Perfil</small>
+        </a>
+      </nav>
+
+    </div>
+
+
+    <script type="module" src="/src/pages/perfil.js"></script>
+  </body>
+</html>

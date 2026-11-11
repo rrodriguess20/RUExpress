@@ -1,6 +1,6 @@
-
 import './style.css'
 import './styles/login.css'
+import { api, saveSession } from './services/api.js'
 
 const loginForm = document.querySelector('#login-form')
 const passwordInput = document.querySelector('#password')
@@ -11,8 +11,6 @@ const userInput =
   document.querySelector('#email') ||
   document.querySelector('#matricula') ||
   loginForm.querySelector('input[type="email"], input[type="text"]')
-
-const API_URL = 'http://localhost:3000/api'
 
 // Mostrar/ocultar senha
 togglePasswordButton.addEventListener('click', () => {
@@ -35,54 +33,28 @@ togglePasswordButton.addEventListener('click', () => {
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault()
 
-  const email = userInput?.value.trim()
   const senha = passwordInput.value
+  const usuario = userInput?.value.trim()
 
-  if (!email) {
-    alert('Informe seu e-mail.')
+  if (!usuario) {
+    alert('Informe sua matrícula ou e-mail.')
     return
   }
 
-  if (!senha) {
-    alert('Informe sua senha.')
+  // A API identifica o login por e-mail + senha (RF012) e devolve o token Bearer
+  const { ok, data } = await api('/auth/login', {
+    method: 'POST',
+    body: { email: usuario, senha }
+  })
+
+  if (!ok) {
+    alert(data.mensagem || 'Não foi possível realizar o login.')
     return
   }
 
-  try {
-    const response = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        email,
-        senha
-      })
-    })
+  saveSession({ token: data.token, usuario: data.usuario })
 
-    const data = await response.json()
-
-    if (!response.ok || data.status === 'ERRO') {
-      alert(data.mensagem || 'Não foi possível realizar o login.')
-      return
-    }
-
-    // Identifica o usuário atual no frontend
-    sessionStorage.setItem('currentUser', data.usuario.email)
-    sessionStorage.setItem('usuarioId', String(data.usuario.id))
-
-    // Não armazenar a senha do usuário no sessionStorage.
-    // As rotas administrativas da cozinha usam outra credencial.
-
-    alert(data.mensagem || 'Login realizado com sucesso!')
-
-    window.location.href = '/home.html'
-  } catch (error) {
-    console.error('Erro ao realizar login:', error)
-
-    alert(
-      'Não foi possível conectar ao servidor. Verifique se o backend está rodando.'
-    )
-  }
+  // Alunos vão para a Home; cozinha vai para o painel da cozinha; portaria para o painel de validação
+  const destino = { ALUNO: '/home.html', COZINHA: '/cozinha.html', PORTARIA: '/painel.html' }
+  window.location.href = destino[data.usuario.tipo] || '/index.html'
 })
-
