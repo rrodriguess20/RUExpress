@@ -3,14 +3,14 @@
 const { Router } = require('express');
 const { validar } = require('../middlewares/validacao');
 
-function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, usuarioController, validacaoController }) {
+function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, usuarioController, validacaoController, configuracaoController }) {
   const router = Router();
   // RF012 - autenticacao (Bearer) e perfil COZINHA sao exigidos em routes/index.js, antes destas rotas
 
   router.put('/cardapio', validar({
     body: ['data'],
-    algumDe: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
-    textos: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida'],
+    algumDe: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida', 'opcaoVegetariana'],
+    textos: ['descricao', 'pratoPrincipal', 'acompanhamento', 'bebida', 'opcaoVegetariana'],
   }), cardapioController.editar);                      // RF020
   // CRUD do cardapio (recurso /cardapios). O PUT /cardapio acima e o "salvar por data" legado.
   router.get('/cardapios', cardapioController.listar);                 // READ lista
@@ -23,6 +23,7 @@ function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioContro
   // CRUD dos blocos de horario (recurso /blocos-horario). A grade do dia continua em GET /blocos?data=.
   router.get('/blocos-horario', blocoHorarioController.listar);                 // READ lista (?ativo=true|false)
   router.post('/blocos-horario', blocoHorarioController.criar);                 // CREATE
+  router.post('/blocos-horario/gerar', validar({ body: ['horarioAbertura', 'duracaoMinutos', 'quantidade', 'capacidadeMaxima'] }), blocoHorarioController.gerarGrade); // RF021 (grade do dia)
   router.get('/blocos-horario/:id', blocoHorarioController.obterPorId);         // READ um
   router.put('/blocos-horario/:id', blocoHorarioController.substituir);         // UPDATE total
   router.patch('/blocos-horario/:id', blocoHorarioController.atualizar);        // UPDATE parcial (inclui ativar/desativar)
@@ -44,6 +45,10 @@ function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioContro
   router.post('/encaixes', validar({ body: ['data', 'usuarioId', 'blocoId', 'tipoRefeicao'] }), validacaoController.conceder); // RF019
   router.post('/zerar-dia', validar({ body: ['data'] }), blocoController.zerarDia);                                  // RF022
   router.get('/indicadores', validar({ query: ['data'] }), blocoController.indicadores);                             // RF023
+
+  // RF021 - antecedencia das reservas: quanto tempo antes do bloco o aluno ja pode reservar
+  router.get('/configuracoes/antecedencia-reserva', configuracaoController.obterAntecedenciaReserva);
+  router.put('/configuracoes/antecedencia-reserva', validar({ body: ['minutos'] }), configuracaoController.definirAntecedenciaReserva);
 
   return router;
 }

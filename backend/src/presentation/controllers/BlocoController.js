@@ -3,16 +3,13 @@
 const { BlocoRepository } = require('../../infrastructure/repositories/BlocoRepository');
 const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
 const { ReservaRepository } = require('../../infrastructure/repositories/ReservaRepository');
+const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
+const { janelaDoBloco } = require('../../domain/janelaReserva');
 
 const blocoRepository = new BlocoRepository();
 const cardapioRepository = new CardapioRepository();
 const reservaRepository = new ReservaRepository();
-
-/** Um bloco esta "encerrado" quando o horario atual (so hora, sem data) passou do horario_fim */
-function estaEncerrado(bloco, agora = new Date()) {
-  const horaAtual = agora.toTimeString().slice(0, 8);
-  return horaAtual >= bloco.horario_fim;
-}
+const configuracaoService = new ConfiguracaoService();
 
 class BlocoController {
   constructor() {
@@ -45,7 +42,11 @@ class BlocoController {
       if (!cardapio) {
         return res.status(404).json({ status: 'ERRO', mensagem: 'Nao ha cardapio (dia) cadastrado para esta data. Cadastre o cardapio primeiro.' });
       }
-      const blocos = await blocoRepository.listarComOcupacao(cardapio.id);
+      const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
+      const blocos = (await blocoRepository.listarComOcupacao(cardapio.id)).map((b) => {
+        const janela = janelaDoBloco(b, req.query.data, antecedencia);
+        return { ...b, janela: { estado: janela.estado, abreEm: janela.abreEm } };
+      });
       res.json({ status: 'OK', data: req.query.data, blocos });
     } catch (err) { next(err); }
   }
@@ -65,8 +66,11 @@ class BlocoController {
     try {
       const cardapio = await cardapioRepository.buscarPorData(req.query.data);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
       const blocos = await blocoRepository.listarComOcupacao(cardapio.id);
-      const total = blocos.filter((b) => estaEncerrado(b)).reduce((soma, b) => soma + Math.max(b.vagas_restantes, 0), 0);
+      const total = blocos
+        .filter((b) => janelaDoBloco(b, req.query.data, antecedencia).estado === 'ENCERRADA')
+        .reduce((soma, b) => soma + Math.max(b.vagas_restantes, 0), 0);
       res.json({ status: 'OK', data: req.query.data, encaixesDisponiveis: total });
     } catch (err) { next(err); }
   }
@@ -91,4 +95,4 @@ class BlocoController {
   }
 }
 
-module.exports = { BlocoController, estaEncerrado };
+module.exports = { BlocoController };
