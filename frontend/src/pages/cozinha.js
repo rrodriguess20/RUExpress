@@ -2,7 +2,8 @@ import '../style.css'
 import '../styles/painel.css'
 import '../styles/cozinha.css'
 import '../styles/passe.css'
-import { api, getSession, clearSession, toApiDate } from '../services/api.js'
+import { api, clearSession, toApiDate } from '../services/api.js'
+import { exigirSessao, logout } from '../services/sessao.js'
 
 const ATUALIZACAO_MS = 10000
 
@@ -13,17 +14,14 @@ function iniciarCozinha({ token, usuario }) {
 
   el('user-name').textContent = usuario.nome
 
-  el('logout-button').addEventListener('click', () => {
-    clearSession()
-    window.location.href = '/index.html'
-  })
+  el('logout-button').addEventListener('click', logout)
 
   /** Chamada à API; se a sessão expirou, volta para o login */
   async function chamar(caminho, opcoes = {}) {
     const resposta = await api(caminho, { token, ...opcoes })
     if (resposta.status === 401) {
       clearSession()
-      window.location.href = '/index.html'
+      window.location.replace('/index.html')
     }
     return resposta
   }
@@ -376,12 +374,11 @@ function iniciarCozinha({ token, usuario }) {
 }
 
 // Inicialização: só a cozinha usa este painel
-const sessao = getSession()
+async function iniciar() {
+  const sessao = await exigirSessao(['COZINHA'])
+  if (!sessao) return
 
-if (!sessao) {
-  window.location.href = '/index.html'
-} else if (sessao.usuario.tipo !== 'COZINHA') {
-  window.location.href = sessao.usuario.tipo === 'ALUNO' ? '/home.html' : '/painel.html'
-} else {
   iniciarCozinha(sessao)
 }
+
+iniciar()

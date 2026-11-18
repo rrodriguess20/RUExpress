@@ -1,7 +1,8 @@
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
-import { api, getSession } from '../services/api.js'
+import { api, clearSession } from '../services/api.js'
+import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 const TAMANHO_PAGINA = 10
 
@@ -56,7 +57,8 @@ function iniciarHistorico({ token }) {
     const { ok, status, data } = await api(`/aluno/reservas/historico?pagina=${pagina}&limite=${TAMANHO_PAGINA}`, { token })
 
     if (status === 401) {
-      window.location.href = '/index.html'
+      clearSession()
+      window.location.replace('/index.html')
       return
     }
 
@@ -93,10 +95,12 @@ function iniciarHistorico({ token }) {
   carregarPagina()
 }
 
-const sessao = getSession()
+async function iniciar() {
+  const sessao = await exigirSessao(['ALUNO'])
+  if (!sessao) return
 
-if (!sessao) {
-  window.location.href = '/index.html'
-} else {
+  ligarBotoesSair()
   iniciarHistorico(sessao)
 }
+
+iniciar()

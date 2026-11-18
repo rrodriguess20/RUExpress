@@ -1,7 +1,8 @@
 import '../style.css'
 import '../styles/agendamento.css'
 import '../styles/passe.css'
-import { api, getSession, toApiDate } from '../services/api.js'
+import { api, toApiDate } from '../services/api.js'
+import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 const scheduleDate = document.querySelector('#schedule-date')
 const scheduleDay = document.querySelector('#schedule-day')
@@ -10,13 +11,8 @@ const selectedTime = document.querySelector('#selected-time')
 const confirmButton = document.querySelector('#confirm-button')
 const message = document.querySelector('#schedule-message')
 
-// Sessão do aluno logado
-const session = getSession()
-
-// Se alguém tentar acessar a página sem passar pelo login
-if (!session) {
-  window.location.href = '/index.html'
-}
+// Token do aluno logado (preenchido em iniciar(), depois da validacao da sessao)
+let token = null
 
 let selectedSlot = null
 
@@ -125,7 +121,7 @@ confirmButton.addEventListener('click', async () => {
   // RF004: reserva o bloco escolhido em nome do aluno logado (identificado pelo token)
   const { ok, data } = await api('/aluno/reservas', {
     method: 'POST',
-    token: session.token,
+    token,
     body: {
       data: scheduleDay.value,
       blocoId: Number(selectedSlot.dataset.id),
@@ -157,4 +153,13 @@ function hideMessage() {
   message.className = 'message hidden'
 }
 
-if (session) carregarGrade(scheduleDay.value)
+async function iniciar() {
+  const sessao = await exigirSessao(['ALUNO'])
+  if (!sessao) return
+
+  token = sessao.token
+  ligarBotoesSair()
+  carregarGrade(scheduleDay.value)
+}
+
+iniciar()

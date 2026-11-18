@@ -1,6 +1,8 @@
 import './style.css'
 import './styles/login.css'
 import { api, saveSession } from './services/api.js'
+import { destinoDoPerfil } from './services/sessao.js'
+import './styles/cadastro.css'
 
 const loginForm = document.querySelector('#login-form')
 const passwordInput = document.querySelector('#password')
@@ -55,6 +57,6 @@ loginForm.addEventListener('submit', async (event) => {
   saveSession({ token: data.token, usuario: data.usuario })
 
   // Alunos vão para a Home; cozinha vai para o painel da cozinha; portaria para o painel de validação
-  const destino = { ALUNO: '/home.html', COZINHA: '/cozinha.html', PORTARIA: '/painel.html' }
-  window.location.href = destino[data.usuario.tipo] || '/index.html'
+  // replace: o botao voltar do navegador nao volta para o login
+  window.location.replace(destinoDoPerfil(data.usuario.tipo))
 })
