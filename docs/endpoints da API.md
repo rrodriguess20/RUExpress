@@ -29,6 +29,10 @@ Datas usam o formato `YYYY-MM-DD` e horários `HH:MM`. Respostas de sucesso traz
 | POST | `/api/auth/registrar` | Público | Auto-cadastro de aluno (`nome`, `email`, `senha`). Pedir `tipo` COZINHA ou PORTARIA dá 403 |
 | GET | `/api/auth/me` | Qualquer perfil logado | Devolve o usuário do token |
 
+Logout: `POST /api/auth/logout` (com Bearer) revoga o token. Depois disso o mesmo token responde 401.
+
+Cadastro: `POST /api/auth/registrar` (nome, e-mail, senha). O e-mail e salvo em minusculas e nao pode repetir (ignorando maiusculas: 409). Nome sem `<` nem `>`; senha com pelo menos 6 caracteres e nao so espacos; e-mail com dominio de pelo menos 2 letras (400).
+
 ## Aluno
 
 | Método | Rota | Acesso | O que faz |
@@ -110,6 +114,12 @@ A senha é guardada com hash e nunca aparece nas respostas. É por aqui que a co
 | POST | `/api/cozinha/encaixes` | Concede encaixe (RF019) |
 | GET | `/api/cozinha/indicadores?data=` | Total reservado, entradas validadas e encaixes (RF023) |
 | POST | `/api/cozinha/zerar-dia` | Apaga o dia: cardápio, reservas e check-ins (RF022) |
+
+## Cozinha: reservas
+
+| Método | Rota | O que faz |
+| --- | --- | --- |
+| GET | `/api/cozinha/reservas?de=&ate=&usuarioId=&blocoId=&status=&pagina=&limite=` | Lista reservas com filtros (dia de servico entre `de` e `ate`, aluno, bloco, `CONFIRMADA` ou `CANCELADA`). Paginado (`limite` ate 100). Acesso so COZINHA; ALUNO e PORTARIA recebem 403 |
 
 ## Cozinha: antecedência das reservas
 

@@ -13,7 +13,7 @@ const SENHA_MAX = 72; // limite do bcrypt: acima disso o hash ignora o resto da 
 const BUSCA_MAX = 100;
 const LIMITE_PADRAO = 30;
 const LIMITE_MAXIMO = 100;
-const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 const CAMPOS = ['nome', 'email', 'senha', 'tipo'];
 
 /** Valida e normaliza so as chaves presentes no corpo (ausente = nao mexer). `senha` sai como `senhaHash`. */
@@ -23,17 +23,19 @@ async function normalizar(body) {
     if (typeof body.nome !== 'string') throw new RequisicaoInvalidaError('nome deve ser texto');
     const n = body.nome.trim();
     if (!n) throw new RequisicaoInvalidaError('nome nao pode ser vazio');
+    if (/[<>]/.test(n)) throw new RequisicaoInvalidaError('nome nao pode conter os caracteres < ou >');
     if (n.length > NOME_MAX) throw new RequisicaoInvalidaError(`nome deve ter no maximo ${NOME_MAX} caracteres`);
     s.nome = n;
   }
   if (body.email !== undefined) {
     if (typeof body.email !== 'string') throw new RequisicaoInvalidaError('email deve ser texto');
-    const e = body.email.trim();
+    const e = body.email.trim().toLowerCase();
     if (!REGEX_EMAIL.test(e) || e.length > EMAIL_MAX) throw new RequisicaoInvalidaError('email invalido');
     s.email = e;
   }
   if (body.senha !== undefined) {
     if (typeof body.senha !== 'string') throw new RequisicaoInvalidaError('senha deve ser texto');
+    if (body.senha.trim() === '') throw new RequisicaoInvalidaError('senha nao pode ser so espacos');
     if (body.senha.length < SENHA_MIN || body.senha.length > SENHA_MAX) {
       throw new RequisicaoInvalidaError(`senha deve ter entre ${SENHA_MIN} e ${SENHA_MAX} caracteres`);
     }

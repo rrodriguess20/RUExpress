@@ -7,7 +7,7 @@ const service = new AuthService();
 /** Controller de autenticacao: so traduz HTTP <-> AuthService. */
 class AuthController {
   constructor() {
-    for (const m of ['login', 'registrar', 'me']) this[m] = this[m].bind(this);
+    for (const m of ['login', 'registrar', 'me', 'logout']) this[m] = this[m].bind(this);
   }
 
   /** RF012 - login por e-mail e senha (todos os perfis); devolve o token Bearer */
@@ -23,6 +23,14 @@ class AuthController {
     try {
       const usuario = await service.registrar(req.body ?? {});
       res.status(201).json({ status: 'OK', mensagem: 'Usuario criado.', usuario });
+    } catch (err) { next(err); }
+  }
+
+  /** Logout: revoga o token usado nesta requisicao */
+  async logout(req, res, next) {
+    try {
+      await service.revogarToken(req.token);
+      res.json({ status: 'OK', mensagem: 'Sessao encerrada.' });
     } catch (err) { next(err); }
   }
 

@@ -2,6 +2,7 @@
 
 const express = require('express');
 const cors = require('cors');
+const { rateLimit } = require('express-rate-limit');
 
 const { config } = require('./config');
 
@@ -28,8 +29,20 @@ const { testarConexao } = require('./infrastructure/db/pool');
  */
 function createApp() {
   const app = express();
-  app.use(cors({ origin: config.corsOrigin }));
+  const origens = config.corsOrigin === '*' ? '*' : config.corsOrigin.split(',').map((o) => o.trim());
+  app.use(cors({ origin: origens }));
   app.use(express.json());
+
+  // Limita tentativas de login e de cadastro por IP (protecao contra forca bruta e cadastro em massa)
+  const limiteAuth = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { status: 'ERRO', mensagem: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' },
+  });
+  app.use('/api/auth/login', limiteAuth);
+  app.use('/api/auth/registrar', limiteAuth);
 
   const cardapioController = new CardapioController();
   const blocoController = new BlocoController();

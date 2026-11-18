@@ -19,6 +19,12 @@ if (!jwtSecret) {
   console.warn('[aviso] JWT_SECRET nao definido: usando um segredo temporario (logins expiram ao reiniciar o servidor).');
 }
 
+// CORS: em producao a origem precisa estar listada (nada de '*'); aceita varias separadas por virgula.
+const corsOrigin = process.env.CORS_ORIGIN || '*';
+if (process.env.NODE_ENV === 'production' && (corsOrigin === '*' || !corsOrigin)) {
+  throw new Error('CORS_ORIGIN deve listar as origens permitidas em producao (nao use *).');
+}
+
 const config = {
   port: process.env.PORT || 3000,
   jwtSecret,
@@ -29,7 +35,7 @@ const config = {
     email: process.env.SEED_COZINHA_EMAIL,
     senha: process.env.SEED_COZINHA_SENHA,
   },
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin,
   // Conexao com o Postgres (Supabase). Veja .env.example para o formato.
   databaseUrl: process.env.DATABASE_URL,
   // Supabase exige SSL; deixe true para Supabase e false para Postgres local.

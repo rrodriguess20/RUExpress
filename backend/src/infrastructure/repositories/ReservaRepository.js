@@ -31,6 +31,39 @@ class ReservaRepository {
     return { itens: itens.rows, total: Number(total.rows[0].total) };
   }
 
+  /**
+   * Cozinha: reservas com filtros opcionais (periodo por dia de servico, aluno, bloco, status).
+   * Os valores entram na consulta como parametros; so as clausulas sao montadas aqui.
+   */
+  async listarParaCozinha({ de, ate, usuarioId, blocoId, status, limite, deslocamento }) {
+    const condicoes = [];
+    const params = [];
+    if (de) { params.push(de); condicoes.push(`c.data >= $${params.length}`); }
+    if (ate) { params.push(ate); condicoes.push(`c.data <= $${params.length}`); }
+    if (usuarioId) { params.push(usuarioId); condicoes.push(`r.usuario_id = $${params.length}`); }
+    if (blocoId) { params.push(blocoId); condicoes.push(`r.bloco_id = $${params.length}`); }
+    if (status) { params.push(status); condicoes.push(`r.status = $${params.length}`); }
+    const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
+    const base = `FROM reservas r
+         JOIN cardapios c ON c.id = r.cardapio_id
+         JOIN usuarios u ON u.id = r.usuario_id
+         JOIN blocos_horario b ON b.id = r.bloco_id
+         LEFT JOIN controle_fluxo cf ON cf.reserva_id = r.id
+         ${where}`;
+    const total = await query(`SELECT COUNT(*) AS total ${base}`, params);
+    const itens = await query(
+      `SELECT r.id, r.codigo_qr, r.status, r.tipo_refeicao, r.via_encaixe,
+              c.data AS data_servico, u.id AS usuario_id, u.nome AS aluno_nome, u.email AS aluno_email,
+              b.id AS bloco_id, b.titulo AS bloco_titulo, b.horario_inicio, b.horario_fim,
+              cf.check_in
+       ${base}
+       ORDER BY c.data DESC, b.horario_inicio, r.id
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, limite, deslocamento]
+    );
+    return { itens: itens.rows, total: Number(total.rows[0].total) };
+  }
+
   /** RF006 - reserva ativa do usuario para um cardapio (dia) especifico */
   async buscarAtivaDoUsuarioNoDia(usuarioId, cardapioId) {
     const r = await query(
