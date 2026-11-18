@@ -1,5 +1,6 @@
 import './style.css'
 import './styles/login.css'
+import { api, saveSession } from './services/api.js'
 
 const loginForm = document.querySelector('#login-form')
 const passwordInput = document.querySelector('#password')
@@ -10,8 +11,6 @@ const userInput =
   document.querySelector('#email') ||
   document.querySelector('#matricula') ||
   loginForm.querySelector('input[type="email"], input[type="text"]')
-
-const API_URL = 'http://localhost:3000/api'
 
 // Mostrar/ocultar senha
 togglePasswordButton.addEventListener('click', () => {
@@ -42,42 +41,20 @@ loginForm.addEventListener('submit', async (event) => {
     return
   }
 
-  try {
-    const response = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        email: usuario,
-        senha
-      })
-    })
+  // A API identifica o login por e-mail + senha (RF012) e devolve o token Bearer
+  const { ok, data } = await api('/auth/login', {
+    method: 'POST',
+    body: { email: usuario, senha }
+  })
 
-    const data = await response.json()
-
-    if (!response.ok) {
-      alert(data.mensagem || 'Não foi possível realizar o login.')
-      return
-    }
-
-    // Identifica o usuário atual no frontend
-    sessionStorage.setItem('currentUser', usuario)
-
-    // Necessário para as rotas protegidas atuais
-    sessionStorage.setItem('cozinhaSenha', senha)
-
-    // Token JWT usado nas rotas protegidas (Authorization: Bearer)
-    sessionStorage.setItem('token', data.token)
-
-    alert(data.mensagem || 'Login realizado com sucesso!')
-
-    window.location.href = '/home.html'
-  } catch (error) {
-    console.error('Erro ao realizar login:', error)
-
-    alert(
-      'Não foi possível conectar ao servidor. Verifique se o backend está rodando.'
-    )
+  if (!ok) {
+    alert(data.mensagem || 'Não foi possível realizar o login.')
+    return
   }
+
+  saveSession({ token: data.token, usuario: data.usuario })
+
+  // Alunos vão para a Home; cozinha vai para o painel da cozinha; portaria para o painel de validação
+  const destino = { ALUNO: '/home.html', COZINHA: '/cozinha.html', PORTARIA: '/painel.html' }
+  window.location.href = destino[data.usuario.tipo] || '/index.html'
 })

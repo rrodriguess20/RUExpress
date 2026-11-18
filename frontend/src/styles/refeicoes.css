@@ -1,0 +1,185 @@
+/* =========================
+   RU EXPRESS - CARDÁPIO E HISTÓRICO DO ALUNO
+   ========================= */
+
+.refeicoes-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: var(--green-dark);
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.refeicoes-header {
+  margin-bottom: 20px;
+}
+
+.refeicoes-header h1 {
+  color: var(--green-dark);
+  font-size: 1.6rem;
+}
+
+.header-label {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.refeicoes-data {
+  margin-top: 4px;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.refeicoes-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.refeicoes-vazio {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 24px 0;
+}
+
+/* ---------- Cardápio ---------- */
+.cardapio-item {
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.cardapio-item:last-child {
+  border-bottom: 0;
+}
+
+.cardapio-item span {
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cardapio-item strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.05rem;
+  color: var(--text-dark);
+}
+
+.cardapio-item.destaque {
+  margin: 8px -8px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #f1f5e6;
+}
+
+.cardapio-item.destaque span {
+  color: var(--green-dark);
+}
+
+.cardapio-descricao {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+
+/* ---------- Histórico ---------- */
+.historico-lista {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.historico-item {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.historico-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historico-topo strong {
+  color: var(--green-dark);
+}
+
+.historico-prato {
+  margin-top: 8px;
+  color: var(--text-dark);
+}
+
+.historico-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  background: var(--border);
+  color: var(--text-dark);
+}
+
+.chip.ok {
+  background: #e3ecd0;
+  color: var(--green-dark);
+}
+
+.chip.cancelada {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+.historico-rodape {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.ghost-button {
+  padding: 10px 18px;
+  border: 1px solid var(--green-dark);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--green-dark);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Mesmo layout da Home: barra lateral no desktop e barra inferior no celular */
+.refeicoes-page {
+  padding-bottom: 110px;
+}
+
+@media (min-width: 900px) {
+  .refeicoes-page {
+    max-width: 880px;
+    margin-left: 240px;
+    margin-right: auto;
+    padding: 48px 48px 70px;
+  }
+}
