@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -27,26 +26,20 @@
             <span>Início</span>
           </a>
 
-          <a href="#" class="nav-item">
+          <a href="/historico.html" class="nav-item">
             <span class="nav-icon">◷</span>
             <span>Histórico</span>
           </a>
 
-          <a href="#" class="nav-item">
+          <a href="/perfil.html" class="nav-item">
             <span class="nav-icon">○</span>
             <span>Perfil</span>
           </a>
+          <a href="/index.html" class="nav-item" data-logout>
+            <span class="nav-icon">⎋</span>
+            <span>Sair</span>
+          </a>
         </nav>
-
-        <!-- LOGOUT DESKTOP -->
-        <button
-          type="button"
-          id="logout-button"
-          class="logout-button"
-        >
-          <span aria-hidden="true">↪</span>
-          <span>Sair da conta</span>
-        </button>
       </aside>
 
       <main class="home">
@@ -123,10 +116,7 @@
 
                 <p>
                   Refeição agendada para
-                  <strong
-                    id="reservation-time"
-                    data-reservation-time
-                  >
+                  <strong id="reservation-time">
                     11:30 - 12:00
                   </strong>
                 </p>
@@ -149,55 +139,48 @@
 
           <div class="actions-grid">
 
-            <button class="action-card" type="button">
+            <a class="action-card" href="/cardapio.html">
               <span class="action-icon">▣</span>
 
               <span>
                 <strong>Cardápio</strong>
                 <small>Confira a refeição de hoje</small>
               </span>
-            </button>
+            </a>
 
-            <button class="action-card" type="button">
+            <a class="action-card" href="/historico.html">
               <span class="action-icon">◷</span>
 
               <span>
                 <strong>Histórico</strong>
                 <small>Veja suas refeições anteriores</small>
               </span>
-            </button>
+            </a>
 
           </div>
         </section>
 
       </main>
 
-      <!-- NAVEGAÇÃO MOBILE -->
       <nav class="mobile-navigation">
         <a href="/home.html" class="mobile-nav-item active">
           <span>⌂</span>
           <small>Início</small>
         </a>
 
-        <a href="#" class="mobile-nav-item">
+        <a href="/historico.html" class="mobile-nav-item">
           <span>◷</span>
           <small>Histórico</small>
         </a>
 
-        <a href="#" class="mobile-nav-item">
+        <a href="/perfil.html" class="mobile-nav-item">
           <span>○</span>
           <small>Perfil</small>
         </a>
-
-        <!-- LOGOUT MOBILE -->
-        <button
-          type="button"
-          id="logout-button-mobile"
-          class="logout-mobile"
-        >
-          <span aria-hidden="true">↪</span>
+        <a href="/index.html" class="mobile-nav-item" data-logout>
+          <span>⎋</span>
           <small>Sair</small>
-        </button>
+        </a>
       </nav>
 
     </div>

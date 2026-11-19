@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Painel da cozinha - RU Express" />
+    <title>RU Express | Cozinha</title>
+  </head>
+
+  <body>
+    <header class="panel-header">
+      <div class="panel-brand">
+        <img src="/images/logo.jpeg" alt="RU Express" />
+        <div>
+          <p class="panel-label">RU Express</p>
+          <h1>Painel da cozinha</h1>
+        </div>
+      </div>
+
+      <div class="panel-user">
+        <div>
+          <strong id="user-name"></strong>
+          <span>Cozinha</span>
+        </div>
+        <a class="ghost-button link-button" href="/painel.html">Portaria</a>
+        <a class="ghost-button link-button" href="/cozinha-reservas.html">Reservas</a>
+        <button type="button" class="ghost-button" id="logout-button">Sair</button>
+      </div>
+    </header>
+
+    <main class="panel-main">
+      <!-- Dia de operação: vale para todas as abas -->
+      <section class="panel-card day-bar">
+        <label for="dia">Dia de serviço</label>
+        <div class="button-row">
+          <input id="dia" type="date" />
+          <span id="dia-extenso" class="help-text"></span>
+        </div>
+      </section>
+
+      <nav class="tabs cozinha-tabs" role="tablist" aria-label="Seções da cozinha">
+        <button type="button" class="tab active" data-tab="ocupacao" role="tab" aria-selected="true">Ocupação</button>
+        <button type="button" class="tab" data-tab="encaixes" role="tab" aria-selected="false">Encaixes</button>
+        <button type="button" class="tab" data-tab="indicadores" role="tab" aria-selected="false">Indicadores</button>
+        <button type="button" class="tab" data-tab="cardapio" role="tab" aria-selected="false">Cardápio</button>
+        <button type="button" class="tab" data-tab="blocos" role="tab" aria-selected="false">Blocos</button>
+        <button type="button" class="tab" data-tab="zerar" role="tab" aria-selected="false">Zerar dia</button>
+      </nav>
+
+      <!-- RF017 / RF018: ocupação em tempo real -->
+      <section class="panel-card" data-section="ocupacao">
+        <div class="card-header">
+          <h2>Ocupação dos blocos</h2>
+          <p>Atualiza sozinha a cada 10 segundos. <span id="ultima-atualizacao"></span></p>
+        </div>
+        <p class="encaixe-resumo">Encaixes disponíveis (blocos encerrados): <strong id="encaixes-disponiveis">–</strong></p>
+        <div id="ocupacao-lista" class="bloco-lista"></div>
+      </section>
+
+      <!-- RF019: conceder encaixe -->
+      <section class="panel-card" data-section="encaixes" hidden>
+        <div class="card-header">
+          <h2>Conceder encaixe</h2>
+          <p>Busque o aluno pelo nome ou e-mail, escolha um bloco com vaga e confirme.</p>
+        </div>
+        <form id="encaixe-form" class="config-form">
+          <label for="encaixe-busca">Aluno</label>
+          <div class="button-row">
+            <input id="encaixe-busca" type="search" placeholder="Nome ou e-mail" autocomplete="off" />
+            <button type="button" class="ghost-button" id="encaixe-buscar">Buscar</button>
+          </div>
+          <ul id="encaixe-alunos" class="lista-simples"></ul>
+          <p id="encaixe-escolhido" class="help-text"></p>
+
+          <label for="encaixe-bloco">Bloco</label>
+          <select id="encaixe-bloco"></select>
+
+          <button type="submit" class="primary-button" id="encaixe-confirmar" disabled>Conceder encaixe</button>
+          <p id="encaixe-mensagem" class="message hidden"></p>
+        </form>
+      </section>
+
+      <!-- RF023: indicadores do dia -->
+      <section class="panel-card" data-section="indicadores" hidden>
+        <div class="card-header">
+          <h2>Indicadores do dia</h2>
+          <p>Números do dia escolhido.</p>
+        </div>
+        <div class="indicadores">
+          <div class="indicador"><span>Total reservado</span><strong id="ind-reservado">–</strong></div>
+          <div class="indicador"><span>Entradas validadas</span><strong id="ind-validados">–</strong></div>
+          <div class="indicador"><span>Encaixes</span><strong id="ind-encaixes">–</strong></div>
+        </div>
+      </section>
+
+      <!-- RF020: editar o cardápio -->
+      <section class="panel-card" data-section="cardapio" hidden>
+        <div class="card-header">
+          <h2>Cardápio do dia</h2>
+          <p>Campos vazios são apagados. A opção vegetariana aparece para o aluno.</p>
+        </div>
+        <form id="cardapio-form" class="config-form">
+          <label for="cardapio-descricao">Descrição geral</label>
+          <textarea id="cardapio-descricao" rows="2" maxlength="1000"></textarea>
+          <label for="cardapio-prato">Prato principal</label>
+          <input id="cardapio-prato" type="text" maxlength="255" />
+          <label for="cardapio-acomp">Acompanhamento</label>
+          <input id="cardapio-acomp" type="text" maxlength="255" />
+          <label for="cardapio-bebida">Bebida</label>
+          <input id="cardapio-bebida" type="text" maxlength="255" />
+          <label for="cardapio-veg">Opção vegetariana</label>
+          <input id="cardapio-veg" type="text" maxlength="255" placeholder="Ex.: Strogonoff de cogumelos" />
+          <button type="submit" class="primary-button">Salvar cardápio</button>
+          <p id="cardapio-mensagem" class="message hidden"></p>
+        </form>
+      </section>
+
+      <!-- RF021: horários e vagas -->
+      <section class="panel-card" data-section="blocos" hidden>
+        <div class="card-header">
+          <h2>Grade de blocos</h2>
+          <p>Gera os blocos do dia a partir do horário de abertura. A grade atual é substituída (as reservas antigas continuam no histórico).</p>
+        </div>
+        <form id="grade-form" class="config-form">
+          <div class="grid-campos">
+            <label>Abertura <input id="grade-abertura" type="time" required value="11:00" /></label>
+            <label>Duração (min) <input id="grade-duracao" type="number" min="5" max="480" step="5" required value="30" /></label>
+            <label>Quantidade de blocos <input id="grade-quantidade" type="number" min="1" max="50" required value="10" /></label>
+            <label>Vagas por bloco <input id="grade-capacidade" type="number" min="1" max="10000" required value="40" /></label>
+          </div>
+          <p id="grade-previa" class="help-text"></p>
+          <button type="submit" class="primary-button">Gerar grade</button>
+          <p id="grade-mensagem" class="message hidden"></p>
+        </form>
+
+        <h3 class="subtitulo">Blocos ativos</h3>
+        <div id="blocos-ativos" class="bloco-lista"></div>
+      </section>
+
+      <!-- RF022: zerar o dia -->
+      <section class="panel-card" data-section="zerar" hidden>
+        <div class="card-header">
+          <h2>Zerar o dia</h2>
+          <p>Apaga o cardápio do dia escolhido, junto com todas as reservas e check-ins dessa data. Não tem como desfazer.</p>
+        </div>
+        <button type="button" class="danger-button" id="zerar-botao">Zerar o dia selecionado</button>
+        <p id="zerar-mensagem" class="message hidden"></p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/cozinha.js"></script>
+  </body>
+</html>

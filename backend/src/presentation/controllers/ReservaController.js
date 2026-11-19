@@ -7,12 +7,19 @@ const { CardapioRepository } = require('../../infrastructure/repositories/Cardap
 const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
 const { gerarQrCodeDataUrl } = require('../../infrastructure/qrcode/gerarQrCode');
 const { janelaDoBloco, formatarDataHora, dataLocalISO } = require('../../domain/janelaReserva');
-const { AcessoNegadoError } = require('../../domain/erros/AppErros');
+const { AcessoNegadoError, RequisicaoInvalidaError } = require('../../domain/erros/AppErros');
 
 const reservaRepository = new ReservaRepository();
 const blocoRepository = new BlocoRepository();
 const cardapioRepository = new CardapioRepository();
 const configuracaoService = new ConfiguracaoService();
+
+/** Aceita inteiro positivo (number ou texto de digitos); qualquer outra coisa e 400 */
+function idInteiro(valor, campo) {
+  const n = typeof valor === 'string' && /^\d+$/.test(valor.trim()) ? Number(valor) : valor;
+  if (!Number.isSafeInteger(n) || n <= 0) throw new RequisicaoInvalidaError(`${campo} deve ser um inteiro positivo`);
+  return n;
+}
 
 function gerarCodigo() {
   return crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -28,6 +35,7 @@ class ReservaController {
     this.reservar = this.reservar.bind(this);
     this.minhaReserva = this.minhaReserva.bind(this);
     this.historico = this.historico.bind(this);
+    this.listarCozinha = this.listarCozinha.bind(this);
     this.trocar = this.trocar.bind(this);
     this.cancelar = this.cancelar.bind(this);
   }
@@ -38,9 +46,10 @@ class ReservaController {
    */
   async reservar(req, res, next) {
     try {
-      const { data, blocoId, tipoRefeicao } = req.body;
+      const { data, tipoRefeicao } = req.body;
+      const blocoId = idInteiro(req.body.blocoId, 'blocoId');
       const usuarioId = req.usuario.id;
-      if (req.body.usuarioId !== undefined && Number(req.body.usuarioId) !== usuarioId) {
+      if (req.body.usuarioId !== undefined && idInteiro(req.body.usuarioId, 'usuarioId') !== usuarioId) {
         throw new AcessoNegadoError('Voce so pode reservar para o seu proprio usuario.');
       }
 
@@ -113,19 +122,59 @@ class ReservaController {
     } catch (err) { next(err); }
   }
 
+  /** Cozinha: lista reservas com filtros (de, ate, usuarioId, blocoId, status) e paginacao */
+  async listarCozinha(req, res, next) {
+    try {
+      const q = req.query;
+      const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
+      for (const campo of ['de', 'ate']) {
+        if (q[campo] !== undefined && !REGEX_DATA.test(String(q[campo]))) {
+          throw new RequisicaoInvalidaError(`${campo} deve estar no formato YYYY-MM-DD`);
+        }
+      }
+      if (q.de && q.ate && q.de > q.ate) throw new RequisicaoInvalidaError('"de" nao pode ser depois de "ate"');
+      const status = q.status === undefined || q.status === '' ? undefined : String(q.status).toUpperCase();
+      if (status !== undefined && !['CONFIRMADA', 'CANCELADA'].includes(status)) {
+        throw new RequisicaoInvalidaError('status deve ser CONFIRMADA ou CANCELADA');
+      }
+      const usuarioId = q.usuarioId === undefined ? undefined : idInteiro(q.usuarioId, 'usuarioId');
+      const blocoId = q.blocoId === undefined ? undefined : idInteiro(q.blocoId, 'blocoId');
+      const limite = Math.min(Math.max(parseInt(q.limite, 10) || 20, 1), 100);
+      const pagina = Math.max(parseInt(q.pagina, 10) || 1, 1);
+
+      const { itens, total } = await reservaRepository.listarParaCozinha({
+        de: q.de || undefined, ate: q.ate || undefined, usuarioId, blocoId, status,
+        limite, deslocamento: (pagina - 1) * limite,
+      });
+      res.json({ status: 'OK', total, pagina, limite, totalPaginas: Math.ceil(total / limite), itens });
+    } catch (err) { next(err); }
+  }
+
   /** So o dono da reserva pode trocar/cancelar */
   _exigirDono(reserva, usuario) {
     if (reserva.usuario_id !== usuario.id) throw new AcessoNegadoError('Esta reserva pertence a outro usuario.');
   }
 
+  /** Janela (ABERTA/AINDA_FECHADA/ENCERRADA) do bloco atual de uma reserva, no seu dia de servico */
+  async _janelaDaReserva(reserva) {
+    const cardapio = await cardapioRepository.buscarPorId(reserva.cardapio_id);
+    const bloco = await blocoRepository.buscarPorId(reserva.bloco_id);
+    const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
+    return janelaDoBloco(bloco, cardapio.data, antecedencia);
+  }
+
   /** RF009 - trocar de bloco (enquanto houver vaga e o novo bloco estiver aberto) */
   async trocar(req, res, next) {
     try {
-      const { data, codigo, novoBlocoId } = req.body;
+      const { data, codigo } = req.body;
+      const novoBlocoId = idInteiro(req.body.novoBlocoId, 'novoBlocoId');
       const reservaAtual = await reservaRepository.buscarPorCodigo(codigo);
       if (!reservaAtual) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
       this._exigirDono(reservaAtual, req.usuario);
       if (reservaAtual.status === 'CANCELADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva ja cancelada.' });
+      if ((await this._janelaDaReserva(reservaAtual)).estado === 'ENCERRADA') {
+        return res.status(409).json({ status: 'ERRO', mensagem: 'Nao e possivel trocar de bloco depois que o bloco terminou.' });
+      }
 
       const cardapio = await cardapioRepository.buscarPorData(data);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
@@ -154,6 +203,10 @@ class ReservaController {
       const reservaAtual = await reservaRepository.buscarPorCodigo(codigo);
       if (!reservaAtual) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
       this._exigirDono(reservaAtual, req.usuario);
+      if (reservaAtual.status === 'CANCELADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva ja cancelada.' });
+      if ((await this._janelaDaReserva(reservaAtual)).estado === 'ENCERRADA') {
+        return res.status(409).json({ status: 'ERRO', mensagem: 'Nao e possivel cancelar depois que o bloco terminou.' });
+      }
       const reserva = await reservaRepository.cancelar(reservaAtual.id);
       res.json({ status: 'OK', mensagem: 'Reserva cancelada.', reserva });
     } catch (err) { next(err); }

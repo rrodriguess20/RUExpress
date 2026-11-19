@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const { validar } = require('../middlewares/validacao');
 
-function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, usuarioController, validacaoController, configuracaoController }) {
+function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioController, usuarioController, validacaoController, configuracaoController, reservaController }) {
   const router = Router();
   // RF012 - autenticacao (Bearer) e perfil COZINHA sao exigidos em routes/index.js, antes destas rotas
 
@@ -44,7 +44,8 @@ function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioContro
   router.get('/encaixes', validar({ query: ['data'] }), blocoController.encaixesDisponiveis);                        // RF018
   router.post('/encaixes', validar({ body: ['data', 'usuarioId', 'blocoId', 'tipoRefeicao'] }), validacaoController.conceder); // RF019
   router.post('/zerar-dia', validar({ body: ['data'] }), blocoController.zerarDia);                                  // RF022
-  router.get('/indicadores', validar({ query: ['data'] }), blocoController.indicadores);                             // RF023
+  router.get('/indicadores', validar({ query: ['data'] }), blocoController.indicadores);
+  router.get('/reservas', reservaController.listarCozinha);                                                          // reservas com filtros (so COZINHA)                             // RF023
 
   // RF021 - antecedencia das reservas: quanto tempo antes do bloco o aluno ja pode reservar
   router.get('/configuracoes/antecedencia-reserva', configuracaoController.obterAntecedenciaReserva);

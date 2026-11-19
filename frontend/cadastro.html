@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Criar conta de aluno - RU Express" />
+    <title>RU Express | Criar conta</title>
+  </head>
+
+  <body>
+    <main class="cadastro-pagina">
+      <section class="cadastro-card" aria-labelledby="cadastro-titulo">
+        <header class="cadastro-cabecalho">
+          <p class="header-label">RU Express</p>
+          <h1 id="cadastro-titulo">Criar conta</h1>
+          <p>Cadastre-se como aluno para reservar sua refeição.</p>
+        </header>
+
+        <form id="cadastro-form" class="cadastro-form" novalidate>
+          <div class="form-group">
+            <label for="cad-nome">Nome completo</label>
+            <input id="cad-nome" name="nome" type="text" maxlength="255" autocomplete="name" required />
+          </div>
+
+          <div class="form-group">
+            <label for="cad-email">E-mail</label>
+            <input id="cad-email" name="email" type="email" maxlength="255" autocomplete="email" required />
+          </div>
+
+          <div class="form-group">
+            <label for="cad-senha">Senha</label>
+            <input id="cad-senha" name="senha" type="password" minlength="6" maxlength="72" autocomplete="new-password" required />
+            <small class="ajuda">Mínimo de 6 caracteres.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="cad-confirma">Confirme a senha</label>
+            <input id="cad-confirma" name="confirma" type="password" maxlength="72" autocomplete="new-password" required />
+          </div>
+
+          <p id="cad-mensagem" class="cadastro-mensagem" role="alert" hidden></p>
+
+          <button type="submit" class="cadastro-botao" id="cad-enviar">Criar conta</button>
+        </form>
+
+        <p class="cadastro-voltar">Já tem conta? <a href="/index.html">Entrar</a></p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/cadastro.js"></script>
+  </body>
+</html>

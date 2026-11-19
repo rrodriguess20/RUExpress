@@ -12,6 +12,7 @@ function buildRoutes(deps) {
 
   router.post('/auth/login', deps.authController.login);                                                  // RF012 (todos os perfis)
   router.post('/auth/registrar', validar({ body: ['nome', 'email', 'senha'] }), deps.authController.registrar); // auto-cadastro (so ALUNO)
+  router.post('/auth/logout', autenticar, deps.authController.logout);                                    // revoga o token
   router.get('/auth/me', autenticar, deps.authController.me);
 
   router.use('/aluno', alunoRoutes(deps));                                                    // consultas publicas; reservas exigem ALUNO

@@ -1,52 +1,113 @@
 import '../style.css'
 import '../styles/agendamento.css'
-
-const API_URL = 'http://localhost:3000/api'
+import '../styles/passe.css'
+import { api, toApiDate } from '../services/api.js'
+import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 const scheduleDate = document.querySelector('#schedule-date')
-const slots = document.querySelectorAll('.time-slot:not(:disabled)')
+const scheduleDay = document.querySelector('#schedule-day')
+const timeGrid = document.querySelector('#time-grid')
 const selectedTime = document.querySelector('#selected-time')
 const confirmButton = document.querySelector('#confirm-button')
 const message = document.querySelector('#schedule-message')
 
-// Usuário que fez login
-const currentUser = sessionStorage.getItem('currentUser')
-
-// Se alguém tentar acessar a página sem passar pelo login
-if (!currentUser) {
-  window.location.href = '/index.html'
-}
+// Token do aluno logado (preenchido em iniciar(), depois da validacao da sessao)
+let token = null
 
 let selectedSlot = null
 
-const today = new Date()
+const hoje = new Date()
+scheduleDay.value = toApiDate(hoje)
+scheduleDay.min = toApiDate(hoje)
 
-const apiDate = [
-  today.getFullYear(),
-  String(today.getMonth() + 1).padStart(2, '0'),
-  String(today.getDate()).padStart(2, '0')
-].join('-')
+function mostrarDia(apiDate) {
+  const [ano, mes, dia] = apiDate.split('-').map(Number)
+  scheduleDate.textContent = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long'
+  })
+}
 
-scheduleDate.textContent = today.toLocaleDateString('pt-BR', {
-  weekday: 'long',
-  day: '2-digit',
-  month: 'long'
-})
+function formatarHora(isoTime) {
+  return isoTime ? isoTime.slice(0, 5) : ''
+}
 
-slots.forEach((slot) => {
-  slot.addEventListener('click', () => {
-    slots.forEach((item) => {
-      item.classList.remove('selected')
+function formatarAbertura(isoDate) {
+  const d = new Date(isoDate)
+  const dia = String(d.getDate()).padStart(2, '0')
+  const mes = String(d.getMonth() + 1).padStart(2, '0')
+  const hora = String(d.getHours()).padStart(2, '0')
+  const min = String(d.getMinutes()).padStart(2, '0')
+  return `${dia}/${mes} às ${hora}:${min}`
+}
+
+/** Texto e estado de cada bloco, a partir da ocupação e da janela de reserva */
+function situacaoDoBloco(bloco) {
+  if (bloco.janela.estado === 'ENCERRADA') return { texto: 'Encerrado', disponivel: false }
+  if (bloco.janela.estado === 'AINDA_FECHADA') return { texto: `Abre em ${formatarAbertura(bloco.janela.abreEm)}`, disponivel: false }
+  if (bloco.vagas_restantes <= 0) return { texto: 'Lotado', disponivel: false }
+  return { texto: `${bloco.vagas_restantes} vagas`, disponivel: true }
+}
+
+function renderGrade(blocos) {
+  timeGrid.innerHTML = ''
+  selectedSlot = null
+  selectedTime.textContent = 'Nenhum horário selecionado'
+  confirmButton.disabled = true
+
+  if (blocos.length === 0) {
+    timeGrid.innerHTML = '<p class="grid-loading">Nenhum bloco de horário cadastrado para este dia.</p>'
+    return
+  }
+
+  for (const bloco of blocos) {
+    const situacao = situacaoDoBloco(bloco)
+    const botao = document.createElement('button')
+    botao.type = 'button'
+    botao.className = `time-slot${situacao.disponivel ? '' : ' unavailable'}`
+    botao.disabled = !situacao.disponivel
+    botao.dataset.id = bloco.id
+    botao.dataset.time = `${formatarHora(bloco.horario_inicio)} - ${formatarHora(bloco.horario_fim)}`
+    botao.innerHTML = `
+      <strong>${formatarHora(bloco.horario_inicio)}</strong>
+      <span>até ${formatarHora(bloco.horario_fim)}</span>
+      <small></small>
+    `
+    botao.querySelector('small').textContent = situacao.texto
+
+    botao.addEventListener('click', () => {
+      timeGrid.querySelectorAll('.time-slot').forEach((item) => item.classList.remove('selected'))
+      botao.classList.add('selected')
+      selectedSlot = botao
+
+      selectedTime.textContent = botao.dataset.time
+      confirmButton.disabled = false
+      hideMessage()
     })
 
-    slot.classList.add('selected')
-    selectedSlot = slot
+    timeGrid.appendChild(botao)
+  }
+}
 
-    selectedTime.textContent = slot.dataset.time
-    confirmButton.disabled = false
+async function carregarGrade(apiDate) {
+  mostrarDia(apiDate)
+  timeGrid.innerHTML = '<p class="grid-loading">Carregando horários...</p>'
 
-    hideMessage()
-  })
+  const { ok, data } = await api(`/aluno/blocos?data=${apiDate}`)
+  if (!ok) {
+    timeGrid.innerHTML = ''
+    selectedTime.textContent = 'Nenhum horário selecionado'
+    confirmButton.disabled = true
+    showMessage('error', data.mensagem || 'Não foi possível carregar os horários.')
+    return
+  }
+  hideMessage()
+  renderGrade(data.blocos)
+}
+
+scheduleDay.addEventListener('change', () => {
+  if (scheduleDay.value) carregarGrade(scheduleDay.value)
 })
 
 confirmButton.addEventListener('click', async () => {
@@ -57,68 +118,30 @@ confirmButton.addEventListener('click', async () => {
   confirmButton.disabled = true
   confirmButton.textContent = 'Agendando...'
 
-  try {
-    const response = await fetch(`${API_URL}/aluno/reservas`, {
-      method: 'POST',
-
-      headers: {
-        'Content-Type': 'application/json'
-      },
-
-      body: JSON.stringify({
-        data: apiDate,
-        blocoId: selectedSlot.dataset.id,
-
-        // Por enquanto usamos matrícula/e-mail como identificação
-        nomeAluno: currentUser,
-
-        tipoRefeicao: 'almoco'
-      })
-    })
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      throw new Error(
-        data.mensagem || 'Não foi possível realizar o agendamento.'
-      )
+  // RF004: reserva o bloco escolhido em nome do aluno logado (identificado pelo token)
+  const { ok, data } = await api('/aluno/reservas', {
+    method: 'POST',
+    token,
+    body: {
+      data: scheduleDay.value,
+      blocoId: Number(selectedSlot.dataset.id),
+      tipoRefeicao: 'almoco'
     }
+  })
 
-    const reservation = {
-      data: apiDate,
-      blocoId: selectedSlot.dataset.id,
-      horario: selectedSlot.dataset.time,
-      tipoRefeicao: 'almoco',
-      usuario: currentUser
-    }
-
-    // Cada usuário recebe sua própria chave de reserva
-    const reservationKey =
-      `ruExpressReservation_${currentUser}`
-
-    localStorage.setItem(
-      reservationKey,
-      JSON.stringify(reservation)
-    )
-
-    showMessage(
-      'success',
-      'Refeição agendada com sucesso!'
-    )
-
-    setTimeout(() => {
-      window.location.href = '/home.html'
-    }, 1200)
-  } catch (error) {
-    showMessage(
-      'error',
-      error.message || 'Erro ao conectar com o servidor.'
-    )
-
+  if (!ok) {
+    showMessage('error', data.mensagem || 'Não foi possível realizar o agendamento.')
     confirmButton.disabled = false
-    confirmButton.innerHTML =
-      'Confirmar agendamento <span>→</span>'
+    confirmButton.innerHTML = 'Confirmar agendamento <span>→</span>'
+    return
   }
+
+  showMessage('success', 'Refeição agendada com sucesso!')
+
+  // O passe (QR Code) fica disponível na Home
+  setTimeout(() => {
+    window.location.href = '/home.html'
+  }, 1200)
 })
 
 function showMessage(type, text) {
@@ -129,3 +152,14 @@ function showMessage(type, text) {
 function hideMessage() {
   message.className = 'message hidden'
 }
+
+async function iniciar() {
+  const sessao = await exigirSessao(['ALUNO'])
+  if (!sessao) return
+
+  token = sessao.token
+  ligarBotoesSair()
+  carregarGrade(scheduleDay.value)
+}
+
+iniciar()

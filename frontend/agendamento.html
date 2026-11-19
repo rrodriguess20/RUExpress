@@ -29,9 +29,13 @@
             <span>Histórico</span>
           </a>
 
-          <a href="#" class="nav-item">
+          <a href="/perfil.html" class="nav-item">
             <span class="nav-icon">○</span>
             <span>Perfil</span>
+          </a>
+          <a href="/index.html" class="nav-item" data-logout>
+            <span class="nav-icon">⎋</span>
+            <span>Sair</span>
           </a>
         </nav>
       </aside>
@@ -56,6 +60,7 @@
             <div>
               <span class="section-label">Data</span>
               <strong id="schedule-date"></strong>
+              <input id="schedule-day" class="day-input" type="date" aria-label="Escolha o dia da refeição" />
             </div>
 
             <div>
@@ -81,71 +86,8 @@
             class="message hidden"
           ></div>
 
-          <div class="time-grid">
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-1"
-              data-time="11:00 - 11:30"
-            >
-              <strong>11:00</strong>
-              <span>até 11:30</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-2"
-              data-time="11:30 - 12:00"
-            >
-              <strong>11:30</strong>
-              <span>até 12:00</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-3"
-              data-time="12:00 - 12:30"
-            >
-              <strong>12:00</strong>
-              <span>até 12:30</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-4"
-              data-time="12:30 - 13:00"
-            >
-              <strong>12:30</strong>
-              <span>até 13:00</span>
-              <small>Disponível</small>
-            </button>
-
-            <button
-              class="time-slot unavailable"
-              type="button"
-              disabled
-            >
-              <strong>13:00</strong>
-              <span>até 13:30</span>
-              <small>Lotado</small>
-            </button>
-
-            <button
-              class="time-slot"
-              type="button"
-              data-id="bloco-6"
-              data-time="13:30 - 14:00"
-            >
-              <strong>13:30</strong>
-              <span>até 14:00</span>
-              <small>Disponível</small>
-            </button>
+          <div class="time-grid" id="time-grid">
+            <p class="grid-loading">Carregando horários...</p>
           </div>
 
           <div class="selection">
@@ -183,9 +125,13 @@
           <small>Histórico</small>
         </a>
 
-        <a href="#" class="mobile-nav-item">
+        <a href="/perfil.html" class="mobile-nav-item">
           <span>○</span>
           <small>Perfil</small>
+        </a>
+        <a href="/index.html" class="mobile-nav-item" data-logout>
+          <span>⎋</span>
+          <small>Sair</small>
         </a>
       </nav>
     </div>
