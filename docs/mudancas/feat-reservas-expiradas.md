@@ -1,4 +1,4 @@
-# feat/cozinha-usuarios-expiracao-entrada
+# feat/reservas-expiradas
 
 Resumo das mudanças deste commit no RU Express.
 
