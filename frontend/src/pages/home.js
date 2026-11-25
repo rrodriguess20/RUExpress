@@ -40,10 +40,24 @@ function renderReservationState() {
     noReservation.classList.add('hidden')
     reservation.classList.remove('hidden')
     reservationTime.textContent = `${formatarHora(passe.bloco.horario_inicio)} - ${formatarHora(passe.bloco.horario_fim)}`
-    // Depois da entrada liberada, a reserva nao pode mais ser cancelada nem reagendada
+    const badge = reservation.querySelector('.status-badge')
+    const titulo = reservation.querySelector('h3')
     const acoes = document.querySelector('.reserva-acoes')
-    acoes.hidden = passe.entradaRegistrada
-    if (passe.entradaRegistrada) mostrarMensagem('sucesso', 'Entrada registrada. Não é possível cancelar nem reagendar esta refeição.')
+
+    if (passe.entradaRegistrada) {
+      // Refeicao ja utilizada: sem QR, sem cancelar nem reagendar
+      badge.textContent = 'Refeição utilizada'
+      titulo.textContent = 'Sua refeição já foi utilizada.'
+      qrButton.style.display = 'none'
+      acoes.hidden = true
+      mostrarMensagem('sucesso', 'Entrada registrada. Não é possível cancelar nem reagendar esta refeição.')
+    } else {
+      badge.textContent = 'Refeição agendada'
+      titulo.textContent = 'Sua refeição está confirmada!'
+      qrButton.style.display = ''
+      acoes.hidden = false
+      reservaMensagem.hidden = true
+    }
     return
   }
 
