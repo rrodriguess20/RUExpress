@@ -57,17 +57,37 @@ class ReservaRepository {
               b.id AS bloco_id, b.titulo AS bloco_titulo, b.horario_inicio, b.horario_fim,
               cf.check_in
        ${base}
-       ORDER BY c.data DESC, b.horario_inicio, r.id
+       ORDER BY r.criado_em DESC NULLS LAST, r.id DESC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limite, deslocamento]
     );
     return { itens: itens.rows, total: Number(total.rows[0].total) };
   }
 
+  /** Entrada liberada na portaria: a reserva passa a UTILIZADA */
+  async marcarUtilizada(id) {
+    await query(`UPDATE reservas SET status = 'UTILIZADA' WHERE id = $1`, [id]);
+  }
+
+  /**
+   * Marca como EXPIRADA toda reserva ainda CONFIRMADA cujo bloco ja terminou
+   * (dia de servico + horario_fim <= agora). `agoraLocal` = 'YYYY-MM-DD HH:MM:SS' no horario do servidor.
+   */
+  async expirarVencidas(agoraLocal) {
+    await query(
+      `UPDATE reservas r SET status = 'EXPIRADA'
+         FROM cardapios c, blocos_horario b
+        WHERE r.cardapio_id = c.id AND r.bloco_id = b.id
+          AND r.status = 'CONFIRMADA'
+          AND (c.data + b.horario_fim) <= $1::timestamp`,
+      [agoraLocal]
+    );
+  }
+
   /** RF006 - reserva ativa do usuario para um cardapio (dia) especifico */
   async buscarAtivaDoUsuarioNoDia(usuarioId, cardapioId) {
     const r = await query(
-      `SELECT * FROM reservas WHERE usuario_id = $1 AND cardapio_id = $2 AND status = 'CONFIRMADA'`,
+      `SELECT * FROM reservas WHERE usuario_id = $1 AND cardapio_id = $2 AND status IN ('CONFIRMADA', 'UTILIZADA')`,
       [usuarioId, cardapioId]
     );
     return r.rows[0] || null;
@@ -76,7 +96,7 @@ class ReservaRepository {
   /** RF005 - quantas vagas confirmadas um bloco tem num cardapio (dia) especifico */
   async contarOcupacao(blocoId, cardapioId) {
     const r = await query(
-      `SELECT COUNT(*) AS total FROM reservas WHERE bloco_id = $1 AND cardapio_id = $2 AND status = 'CONFIRMADA'`,
+      `SELECT COUNT(*) AS total FROM reservas WHERE bloco_id = $1 AND cardapio_id = $2 AND status IN ('CONFIRMADA', 'UTILIZADA')`,
       [blocoId, cardapioId]
     );
     return Number(r.rows[0].total);
@@ -133,8 +153,8 @@ class ReservaRepository {
   async indicadores(cardapioId) {
     const r = await query(
       `SELECT
-          COUNT(*) FILTER (WHERE status = 'CONFIRMADA') AS total_reservado,
-          COUNT(*) FILTER (WHERE via_encaixe = true AND status = 'CONFIRMADA') AS total_encaixes
+          COUNT(*) FILTER (WHERE status IN ('CONFIRMADA', 'UTILIZADA')) AS total_reservado,
+          COUNT(*) FILTER (WHERE via_encaixe = true AND status IN ('CONFIRMADA', 'UTILIZADA')) AS total_encaixes
        FROM reservas WHERE cardapio_id = $1`,
       [cardapioId]
     );

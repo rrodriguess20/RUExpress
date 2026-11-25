@@ -222,3 +222,31 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* ---------- Criacao de usuarios ---------- */
+.subtitulo small,
+.ajuda {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.formato-exemplo {
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--text-dark);
+  font-family: monospace;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.importacao-resultado .erro {
+  color: #b3261e;
+}
+
+.importacao-resultado .aviso {
+  color: var(--green-dark);
+  font-weight: bold;
+}

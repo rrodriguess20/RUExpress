@@ -44,6 +44,7 @@
         <button type="button" class="tab" data-tab="indicadores" role="tab" aria-selected="false">Indicadores</button>
         <button type="button" class="tab" data-tab="cardapio" role="tab" aria-selected="false">Cardápio</button>
         <button type="button" class="tab" data-tab="blocos" role="tab" aria-selected="false">Blocos</button>
+        <button type="button" class="tab" data-tab="usuarios" role="tab" aria-selected="false">Usuários</button>
         <button type="button" class="tab" data-tab="zerar" role="tab" aria-selected="false">Zerar dia</button>
       </nav>
 
@@ -135,6 +136,57 @@
 
         <h3 class="subtitulo">Blocos ativos</h3>
         <div id="blocos-ativos" class="bloco-lista"></div>
+      </section>
+
+      <!-- Criacao de usuarios: um por vez ou em lote por arquivo .txt -->
+      <section class="panel-card" data-section="usuarios" hidden>
+        <div class="card-header">
+          <h2>Criar usuários</h2>
+          <p>Somente a cozinha cria contas. Escolha um usuário ou importe vários de um arquivo .txt.</p>
+        </div>
+
+        <h3 class="subtitulo">Um usuário</h3>
+        <form id="usuario-form" class="config-form">
+          <label for="usuario-nome">Nome</label>
+          <input id="usuario-nome" type="text" maxlength="255" required />
+          <label for="usuario-email">E-mail</label>
+          <input id="usuario-email" type="email" maxlength="255" required />
+          <label for="usuario-senha">Senha <small class="ajuda">(vazio = ru123456)</small></label>
+          <input id="usuario-senha" type="text" maxlength="72" placeholder="ru123456" />
+          <label for="usuario-tipo">Perfil</label>
+          <select id="usuario-tipo">
+            <option value="ALUNO">Aluno</option>
+            <option value="PORTARIA">Portaria</option>
+            <option value="COZINHA">Cozinha</option>
+          </select>
+          <button type="submit" class="primary-button">Criar usuário</button>
+          <p id="usuario-mensagem" class="message hidden"></p>
+        </form>
+
+        <h3 class="subtitulo">Vários usuários (arquivo .txt)</h3>
+        <p class="ajuda">Formato: cada usuário é um item, separado por <strong>;</strong> ou quebra de linha. E-mail e senha ficam separados por <strong> - </strong>. Sem senha, o sistema usa <strong>ru123456</strong>.</p>
+        <pre class="formato-exemplo">teste@aluno.ifce.edu.br - ru123456; teste2@aluno.ifce.edu.br - ru123456;
+teste3@aluno.ifce.edu.br; teste4@aluno.ifce.edu.br;</pre>
+
+        <form id="importacao-form" class="config-form">
+          <label for="importacao-arquivo">Arquivo (.txt)</label>
+          <input id="importacao-arquivo" type="file" accept=".txt,text/plain" required />
+          <label for="importacao-tipo">Perfil dos usuários</label>
+          <select id="importacao-tipo">
+            <option value="ALUNO">Aluno</option>
+            <option value="PORTARIA">Portaria</option>
+            <option value="COZINHA">Cozinha</option>
+          </select>
+          <button type="submit" class="primary-button">Importar arquivo</button>
+          <p id="importacao-mensagem" class="message hidden"></p>
+        </form>
+
+        <div id="importacao-resultado" class="importacao-resultado" hidden>
+          <h3 class="subtitulo" id="importacao-resumo"></h3>
+          <ul id="importacao-criados" class="lista-simples"></ul>
+          <h3 class="subtitulo" id="importacao-erros-titulo" hidden>Não criados</h3>
+          <ul id="importacao-erros" class="lista-simples"></ul>
+        </div>
       </section>
 
       <!-- RF022: zerar o dia -->

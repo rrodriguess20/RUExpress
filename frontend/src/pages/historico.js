@@ -36,7 +36,13 @@ function iniciarHistorico({ token }) {
     const data = document.createElement('strong')
     data.textContent = formatarData(r.data_servico)
     topo.appendChild(data)
-    topo.appendChild(chip(r.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada', r.status === 'CANCELADA' ? 'cancelada' : 'ok'))
+    const situacao = {
+      CONFIRMADA: ['Confirmada', 'ok'],
+      UTILIZADA: ['Utilizada', 'ok'],
+      CANCELADA: ['Cancelada', 'cancelada'],
+      EXPIRADA: ['Expirada', 'cancelada'],
+    }[r.status] || [r.status, '']
+    topo.appendChild(chip(situacao[0], situacao[1]))
 
     const prato = document.createElement('p')
     prato.className = 'historico-prato'

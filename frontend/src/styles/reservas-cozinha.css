@@ -26,6 +26,16 @@
   font: inherit;
 }
 
+.filtros-grid > * {
+  min-width: 0;
+}
+
+.filtros-grid select,
+.filtros-grid input[type="date"] {
+  width: 100%;
+  min-width: 0;
+}
+
 .filtro-aluno {
   display: grid;
   gap: 6px;
@@ -91,6 +101,11 @@
 .chip-status.confirmada {
   background: #e3ecd0;
   color: var(--green-dark);
+}
+
+.chip-status.expirada {
+  background: #ececec;
+  color: #555;
 }
 
 .chip-status.cancelada {

@@ -86,7 +86,7 @@ class BlocoRepository {
   async listarComOcupacao(cardapioId) {
     const r = await query(
       `SELECT b.*,
-              COUNT(res.id) FILTER (WHERE res.status = 'CONFIRMADA') AS vagas_ocupadas
+              COUNT(res.id) FILTER (WHERE res.status IN ('CONFIRMADA', 'UTILIZADA')) AS vagas_ocupadas
          FROM blocos_horario b
          LEFT JOIN reservas res ON res.bloco_id = b.id AND res.cardapio_id = $1
         WHERE b.ativo = true

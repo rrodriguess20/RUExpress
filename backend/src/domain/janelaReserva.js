@@ -47,7 +47,30 @@ function janelaDoBloco(bloco, dataServico, antecedenciaMinutos, agora = new Date
   return { estado, abreEm, inicio, fim };
 }
 
+/**
+ * Estado de uma reserva para ENTRADA na portaria, pelo horario do bloco no seu dia de servico:
+ *  - NAO_INICIOU: o bloco ainda nao comecou (entrada ainda nao liberada)
+ *  - DENTRO:      dentro do horario do bloco (entrada valida)
+ *  - ENCERRADO:   o bloco ja terminou (a reserva expira)
+ */
+function estadoEntrada(bloco, dataServico, agora = new Date()) {
+  const inicio = new Date(`${dataServico}T${bloco.horario_inicio}`);
+  const fim = new Date(`${dataServico}T${bloco.horario_fim}`);
+  let estado;
+  if (agora < inicio) estado = 'NAO_INICIOU';
+  else if (agora >= fim) estado = 'ENCERRADO';
+  else estado = 'DENTRO';
+  return { estado, inicio, fim };
+}
+
+/** Data e hora local no formato 'YYYY-MM-DD HH:MM:SS', para comparar no banco com (dia + horario_fim) */
+function agoraLocalSQL(data = new Date()) {
+  return `${dataLocalISO(data)} ${pad(data.getHours())}:${pad(data.getMinutes())}:${pad(data.getSeconds())}`;
+}
+
 module.exports = {
+  estadoEntrada,
+  agoraLocalSQL,
   ANTECEDENCIA_PADRAO_MINUTOS,
   ANTECEDENCIA_MAXIMA_MINUTOS,
   dataLocalISO,

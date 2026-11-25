@@ -32,6 +32,7 @@ function cozinhaRoutes({ cardapioController, blocoController, blocoHorarioContro
   // CRUD de usuarios (recurso /usuarios). A senha nunca e devolvida.
   router.get('/usuarios', usuarioController.listar);                 // READ lista (?tipo=&busca=&pagina=&limite=)
   router.post('/usuarios', usuarioController.criar);                 // CREATE
+  router.post('/usuarios/importar', validar({ body: ['conteudo'] }), usuarioController.importar); // CREATE em lote (.txt)
   router.get('/usuarios/:id', usuarioController.obterPorId);         // READ um
   router.put('/usuarios/:id', usuarioController.substituir);         // UPDATE total
   router.patch('/usuarios/:id', usuarioController.atualizar);        // UPDATE parcial (inclui trocar senha)

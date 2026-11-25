@@ -272,13 +272,21 @@ function iniciarCozinha({ token, usuario }) {
       else corpo[campo] = valor || null
     }
 
+    const botaoSalvar = event.submitter || event.target.querySelector('button[type="submit"]')
+    botaoSalvar.disabled = true
+    botaoSalvar.textContent = 'Salvando...'
+
     const resposta = cardapioId
       ? await chamar(`/cozinha/cardapios/${cardapioId}`, { method: 'PATCH', body: corpo })
       : await chamar('/cozinha/cardapios', { method: 'POST', body: corpo })
 
+    botaoSalvar.disabled = false
+    botaoSalvar.textContent = 'Salvar cardápio'
+
     if (resposta.ok) {
+      // Recarrega antes de mostrar a confirmacao: carregarCardapio esconde a mensagem
+      await carregarCardapio()
       mensagem(el('cardapio-mensagem'), 'success', 'Cardápio salvo.')
-      carregarCardapio()
     } else {
       mensagem(el('cardapio-mensagem'), 'error', resposta.data.mensagem || 'Não foi possível salvar o cardápio.')
     }
@@ -368,6 +376,83 @@ function iniciarCozinha({ token, usuario }) {
     const { ok, data } = await chamar('/cozinha/zerar-dia', { method: 'POST', body: { data: dia.value } })
     mensagem(mensagemZerar, ok ? 'success' : 'error', ok ? 'Dia zerado.' : data.mensagem)
     if (ok) carregarOcupacao()
+  })
+
+  // ---------- Criacao de usuarios: um e em lote (.txt) ----------
+  const SENHA_PADRAO = 'ru123456'
+
+  el('usuario-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const senha = el('usuario-senha').value.trim() || SENHA_PADRAO
+    const botao = event.submitter || event.target.querySelector('button[type="submit"]')
+    botao.disabled = true
+
+    const { ok, data } = await chamar('/cozinha/usuarios', {
+      method: 'POST',
+      body: {
+        nome: el('usuario-nome').value.trim(),
+        email: el('usuario-email').value.trim().toLowerCase(),
+        senha,
+        tipo: el('usuario-tipo').value
+      }
+    })
+    botao.disabled = false
+
+    if (ok) {
+      mensagem(el('usuario-mensagem'), 'success', `Usuário criado: ${data.usuario ? data.usuario.email : ''}`)
+      el('usuario-form').reset()
+    } else {
+      mensagem(el('usuario-mensagem'), 'error', data.mensagem || 'Não foi possível criar o usuário.')
+    }
+  })
+
+  /** Lista uma linha de resultado (texto montado com textContent) */
+  function linhaResultado(texto, classe = '') {
+    const li = document.createElement('li')
+    li.className = classe
+    li.textContent = texto
+    return li
+  }
+
+  el('importacao-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const arquivo = el('importacao-arquivo').files[0]
+    if (!arquivo) {
+      mensagem(el('importacao-mensagem'), 'error', 'Escolha um arquivo .txt.')
+      return
+    }
+
+    const botao = event.submitter || event.target.querySelector('button[type="submit"]')
+    botao.disabled = true
+    const conteudo = await arquivo.text()
+    const { ok, data } = await chamar('/cozinha/usuarios/importar', {
+      method: 'POST',
+      body: { conteudo, tipo: el('importacao-tipo').value }
+    })
+    botao.disabled = false
+
+    const resultado = el('importacao-resultado')
+    const criados = el('importacao-criados')
+    const erros = el('importacao-erros')
+    criados.innerHTML = ''
+    erros.innerHTML = ''
+
+    if (!ok) {
+      mensagem(el('importacao-mensagem'), 'error', data.mensagem || 'Não foi possível importar o arquivo.')
+      resultado.hidden = true
+      return
+    }
+
+    mensagem(el('importacao-mensagem'), 'success', data.mensagem)
+    el('importacao-resumo').textContent = `Resultado: ${data.criados.length} criado(s) de ${data.total} item(ns).`
+    for (const u of data.criados) criados.appendChild(linhaResultado(`${u.email} (${u.nome})`))
+    el('importacao-erros-titulo').hidden = data.erros.length === 0
+    for (const e of data.erros) erros.appendChild(linhaResultado(`Item ${e.item} · ${e.texto} · ${e.motivo}`, 'erro'))
+    if (data.senhaPadraoAplicada > 0) {
+      erros.appendChild(linhaResultado(`${data.senhaPadraoAplicada} usuário(s) receberam a senha padrão ${SENHA_PADRAO}.`, 'aviso'))
+      el('importacao-erros-titulo').hidden = false
+    }
+    resultado.hidden = false
   })
 
   mostrarAba('ocupacao')
