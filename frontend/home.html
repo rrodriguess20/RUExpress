@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -35,6 +36,7 @@
             <span class="nav-icon">○</span>
             <span>Perfil</span>
           </a>
+
           <a href="/index.html" class="nav-item" data-logout>
             <span class="nav-icon">⎋</span>
             <span>Sair</span>
@@ -47,14 +49,15 @@
         <header class="home-header">
           <div>
             <p class="header-label">RU Express</p>
+
             <h1>
               Olá, <span id="student-name">Estudante</span>!
             </h1>
+
             <p class="header-description">
               Confira sua refeição de hoje.
             </p>
           </div>
-
         </header>
 
         <section class="meal-section">
@@ -128,14 +131,35 @@
               Acessar QR Code / Fazer Check-in
               <span>→</span>
             </button>
+
             <div class="reserva-acoes">
-              <button type="button" class="ghost-button" id="reagendar-botao">Reagendar</button>
-              <button type="button" class="ghost-button perigo" id="cancelar-botao">Cancelar reserva</button>
+              <button
+                type="button"
+                class="ghost-button"
+                id="reagendar-botao"
+              >
+                Reagendar
+              </button>
+
+              <button
+                type="button"
+                class="ghost-button perigo"
+                id="cancelar-botao"
+              >
+                Cancelar reserva
+              </button>
             </div>
-            <p id="reserva-mensagem" class="reserva-mensagem" role="alert" hidden></p>
+
+            <p
+              id="reserva-mensagem"
+              class="reserva-mensagem"
+              role="alert"
+              hidden
+            ></p>
           </article>
         </section>
 
+        <!-- ACESSO RÁPIDO -->
         <section class="quick-actions">
           <h2>Acesso rápido</h2>
 
@@ -150,20 +174,12 @@
               </span>
             </a>
 
-            <a class="action-card" href="/historico.html">
-              <span class="action-icon">◷</span>
-
-              <span>
-                <strong>Histórico</strong>
-                <small>Veja suas refeições anteriores</small>
-              </span>
-            </a>
-
           </div>
         </section>
 
       </main>
 
+      <!-- NAVEGAÇÃO MOBILE -->
       <nav class="mobile-navigation">
         <a href="/home.html" class="mobile-nav-item active">
           <span>⌂</span>
@@ -179,6 +195,7 @@
           <span>○</span>
           <small>Perfil</small>
         </a>
+
         <a href="/index.html" class="mobile-nav-item" data-logout>
           <span>⎋</span>
           <small>Sair</small>

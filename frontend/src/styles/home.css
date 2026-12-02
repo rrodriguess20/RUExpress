@@ -352,10 +352,6 @@ body {
     padding-left: 32px;
   }
 
-  .actions-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .meal-card {
     padding: 34px;
   }

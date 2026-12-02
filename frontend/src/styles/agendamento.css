@@ -168,14 +168,20 @@ body {
 
 .time-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.grid-loading {
+  grid-column: 1 / -1;
 }
 
 .time-slot {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 115px;
   padding: 18px;
   color: var(--text-dark);
@@ -329,14 +335,15 @@ body {
   }
 
   .schedule-info {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .time-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .selection {
+    flex-wrap: wrap;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
@@ -357,6 +364,7 @@ body {
   }
 
   .schedule-page {
+    width: calc(100% - 240px);
     max-width: 1100px;
     margin-left: 240px;
     padding: 50px 55px 70px;
@@ -372,6 +380,7 @@ body {
   }
 
   .confirm-button {
-    min-width: 250px;
+    min-width: 0;
+    max-width: 100%;
   }
 }
