@@ -39,6 +39,12 @@
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
 
+/* Com vários links no cabeçalho, quebra a linha em telas estreitas em vez de estourar a largura */
+.panel-user {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .link-button {
   display: inline-flex;
   align-items: center;

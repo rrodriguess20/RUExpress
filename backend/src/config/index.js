@@ -40,6 +40,13 @@ const config = {
   databaseUrl: process.env.DATABASE_URL,
   // Supabase exige SSL; deixe true para Supabase e false para Postgres local.
   dbSsl: (process.env.DB_SSL || 'true') === 'true',
+  // Dashboard administrativo (RF023/RF032)
+  dashboard: {
+    // Peso medio de uma refeicao, usado so para estimar desperdicio em kg
+    pesoMedioRefeicaoG: Number(process.env.PESO_MEDIO_REFEICAO_G) || 450,
+    // Acima deste % de desperdicio estimado o painel mostra alerta
+    limiteDesperdicioCriticoPct: Number(process.env.LIMITE_DESPERDICIO_CRITICO_PCT) || 10,
+  },
 };
 
 module.exports = { config };

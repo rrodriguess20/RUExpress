@@ -117,6 +117,7 @@ A senha é guardada com hash e nunca aparece nas respostas. É por aqui que a co
 | GET | `/api/cozinha/encaixes?data=` | Encaixes disponíveis (RF018) |
 | POST | `/api/cozinha/encaixes` | Concede encaixe (RF019) |
 | GET | `/api/cozinha/indicadores?data=` | Total reservado, entradas validadas e encaixes (RF023) |
+| GET | `/api/cozinha/dashboard?dataInicio=&dataFim=` | Dashboard de indicadores do período (RF017, RF018, RF023). Sem datas = hoje; período de até 366 dias. Devolve `totais` (reservas, atendidos, faltas, pendentes, canceladas, encaixes, `taxaComparecimentoPct`), `desperdicioEstimado` (faltas não cobertas por encaixe × `PESO_MEDIO_REFEICAO_G`; estimativa, não pesagem), `serieDiaria` e `porBloco`. Falta = reserva `EXPIRADA`; atendido = `UTILIZADA` |
 | POST | `/api/cozinha/zerar-dia` | Apaga o dia: cardápio, reservas e check-ins (RF022) |
 
 ## Cozinha: reservas
