@@ -7,9 +7,17 @@ const service = new UsuarioService();
 /** Controller do CRUD de usuarios: so traduz HTTP <-> service. */
 class UsuarioController {
   constructor() {
-    for (const m of ['listar', 'obterPorId', 'criar', 'substituir', 'atualizar', 'excluir']) {
+    for (const m of ['listar', 'obterPorId', 'criar', 'importar', 'substituir', 'atualizar', 'excluir']) {
       this[m] = this[m].bind(this);
     }
+  }
+
+  /** Importacao em lote: body { conteudo: "<texto do .txt>", tipo?: "ALUNO" } */
+  async importar(req, res, next) {
+    try {
+      const relatorio = await service.importar(req.body.conteudo, req.body.tipo ?? 'ALUNO');
+      res.json({ status: 'OK', mensagem: `${relatorio.criados.length} de ${relatorio.total} usuario(s) criado(s).`, ...relatorio });
+    } catch (err) { next(err); }
   }
 
   async listar(req, res, next) {

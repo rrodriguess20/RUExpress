@@ -2,14 +2,16 @@
 
 const crypto = require('crypto');
 const { ReservaRepository } = require('../../infrastructure/repositories/ReservaRepository');
+const { ControleFluxoRepository } = require('../../infrastructure/repositories/ControleFluxoRepository');
 const { BlocoRepository } = require('../../infrastructure/repositories/BlocoRepository');
 const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
 const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
 const { gerarQrCodeDataUrl } = require('../../infrastructure/qrcode/gerarQrCode');
-const { janelaDoBloco, formatarDataHora, dataLocalISO } = require('../../domain/janelaReserva');
+const { janelaDoBloco, formatarDataHora, dataLocalISO, agoraLocalSQL } = require('../../domain/janelaReserva');
 const { AcessoNegadoError, RequisicaoInvalidaError } = require('../../domain/erros/AppErros');
 
 const reservaRepository = new ReservaRepository();
+const controleFluxoRepository = new ControleFluxoRepository();
 const blocoRepository = new BlocoRepository();
 const cardapioRepository = new CardapioRepository();
 const configuracaoService = new ConfiguracaoService();
@@ -19,6 +21,17 @@ function idInteiro(valor, campo) {
   const n = typeof valor === 'string' && /^\d+$/.test(valor.trim()) ? Number(valor) : valor;
   if (!Number.isSafeInteger(n) || n <= 0) throw new RequisicaoInvalidaError(`${campo} deve ser um inteiro positivo`);
   return n;
+}
+
+/** Ja houve entrada na portaria para esta reserva? */
+async function entradaRegistrada(reservaId) {
+  const controle = await controleFluxoRepository.buscarPorReserva(reservaId);
+  return Boolean(controle && controle.check_in);
+}
+
+/** Marca como EXPIRADA as reservas cujo bloco ja terminou (antes de qualquer leitura ou acao) */
+async function expirarVencidas() {
+  await reservaRepository.expirarVencidas(agoraLocalSQL());
 }
 
 function gerarCodigo() {
@@ -46,6 +59,7 @@ class ReservaController {
    */
   async reservar(req, res, next) {
     try {
+      await expirarVencidas();
       const { data, tipoRefeicao } = req.body;
       const blocoId = idInteiro(req.body.blocoId, 'blocoId');
       const usuarioId = req.usuario.id;
@@ -92,6 +106,7 @@ class ReservaController {
   /** RF007/RF008 - reserva ativa do aluno logado numa data, com o passe (QR Code) e o bloco */
   async minhaReserva(req, res, next) {
     try {
+      await expirarVencidas();
       const cardapio = await cardapioRepository.buscarPorData(req.query.data);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
 
@@ -99,12 +114,14 @@ class ReservaController {
       if (!reserva) return res.status(404).json({ status: 'ERRO', mensagem: 'Voce nao tem reserva ativa para esta data.' });
 
       const bloco = await blocoRepository.buscarPorId(reserva.bloco_id);
+      const entradaJaRegistrada = await entradaRegistrada(reserva.id);
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
       const janela = janelaDoBloco(bloco, req.query.data, antecedencia);
       res.json({
         status: 'OK',
         reserva: await comQrCode(reserva),
         bloco,
+        entradaRegistrada: entradaJaRegistrada,
         entrada: { inicio: janela.inicio, fim: janela.fim },
       });
     } catch (err) { next(err); }
@@ -113,6 +130,7 @@ class ReservaController {
   /** Historico de refeicoes anteriores do aluno logado (paginado) */
   async historico(req, res, next) {
     try {
+      await expirarVencidas();
       const limite = Math.min(Math.max(parseInt(req.query.limite, 10) || 20, 1), 100);
       const pagina = Math.max(parseInt(req.query.pagina, 10) || 1, 1);
       const { itens, total } = await reservaRepository.listarHistoricoDoUsuario(
@@ -125,6 +143,7 @@ class ReservaController {
   /** Cozinha: lista reservas com filtros (de, ate, usuarioId, blocoId, status) e paginacao */
   async listarCozinha(req, res, next) {
     try {
+      await expirarVencidas();
       const q = req.query;
       const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
       for (const campo of ['de', 'ate']) {
@@ -134,8 +153,8 @@ class ReservaController {
       }
       if (q.de && q.ate && q.de > q.ate) throw new RequisicaoInvalidaError('"de" nao pode ser depois de "ate"');
       const status = q.status === undefined || q.status === '' ? undefined : String(q.status).toUpperCase();
-      if (status !== undefined && !['CONFIRMADA', 'CANCELADA'].includes(status)) {
-        throw new RequisicaoInvalidaError('status deve ser CONFIRMADA ou CANCELADA');
+      if (status !== undefined && !['CONFIRMADA', 'CANCELADA', 'EXPIRADA', 'UTILIZADA'].includes(status)) {
+        throw new RequisicaoInvalidaError('status deve ser CONFIRMADA, CANCELADA, EXPIRADA ou UTILIZADA');
       }
       const usuarioId = q.usuarioId === undefined ? undefined : idInteiro(q.usuarioId, 'usuarioId');
       const blocoId = q.blocoId === undefined ? undefined : idInteiro(q.blocoId, 'blocoId');
@@ -172,6 +191,10 @@ class ReservaController {
       if (!reservaAtual) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
       this._exigirDono(reservaAtual, req.usuario);
       if (reservaAtual.status === 'CANCELADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva ja cancelada.' });
+      if (reservaAtual.status === 'EXPIRADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva expirada: o horario do bloco ja terminou.' });
+      if (await entradaRegistrada(reservaAtual.id)) {
+        return res.status(409).json({ status: 'ERRO', mensagem: 'Entrada ja registrada: a reserva nao pode mais ser cancelada nem trocada.' });
+      }
       if ((await this._janelaDaReserva(reservaAtual)).estado === 'ENCERRADA') {
         return res.status(409).json({ status: 'ERRO', mensagem: 'Nao e possivel trocar de bloco depois que o bloco terminou.' });
       }
@@ -204,6 +227,10 @@ class ReservaController {
       if (!reservaAtual) return res.status(404).json({ status: 'ERRO', mensagem: 'Reserva nao encontrada para este codigo.' });
       this._exigirDono(reservaAtual, req.usuario);
       if (reservaAtual.status === 'CANCELADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva ja cancelada.' });
+      if (reservaAtual.status === 'EXPIRADA') return res.status(409).json({ status: 'ERRO', mensagem: 'Reserva expirada: o horario do bloco ja terminou.' });
+      if (await entradaRegistrada(reservaAtual.id)) {
+        return res.status(409).json({ status: 'ERRO', mensagem: 'Entrada ja registrada: a reserva nao pode mais ser cancelada nem trocada.' });
+      }
       if ((await this._janelaDaReserva(reservaAtual)).estado === 'ENCERRADA') {
         return res.status(409).json({ status: 'ERRO', mensagem: 'Nao e possivel cancelar depois que o bloco terminou.' });
       }

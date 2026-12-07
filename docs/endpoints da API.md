@@ -51,11 +51,15 @@ Trocar ou cancelar reserva de outro aluno dá 403.
 
 ## Portaria
 
+Regra de entrada: o QR so vale durante o horario do bloco (do `horario_inicio` ate o `horario_fim`, no dia de servico). Antes do inicio retorna `bloco_nao_iniciado`; depois do fim a reserva vira `EXPIRADA` e retorna `reserva_expirada`.
+
+Status possiveis da reserva: `CONFIRMADA`, `UTILIZADA` (entrada registrada), `CANCELADA` (pelo aluno) e `EXPIRADA` (o bloco terminou sem entrada). Reservas expiradas nao podem ser canceladas nem trocadas.
+
 Acesso: PORTARIA ou COZINHA.
 
 | Método | Rota | O que faz |
 | --- | --- | --- |
-| POST | `/api/portaria/validar` | Confere o `codigo` (QR lido ou digitado, sem diferenciar maiúsculas) sem registrar entrada. Responde `valido`, `motivo` (`valido`, `codigo_nao_encontrado`, `reserva_cancelada`, `reserva_de_outro_dia` ou `codigo_ja_utilizado`), uma `mensagem` e a `reserva` com aluno, bloco, dia e `qrCode` (RF013 a RF015) |
+| POST | `/api/portaria/validar` | Confere o `codigo` (QR lido ou digitado, sem diferenciar maiúsculas) sem registrar entrada. Responde `valido`, `motivo` (`valido`, `codigo_nao_encontrado`, `reserva_cancelada`, `reserva_de_outro_dia`, `codigo_ja_utilizado`, `reserva_expirada` ou `bloco_nao_iniciado`), uma `mensagem` e a `reserva` com aluno, bloco, dia e `qrCode` (RF013 a RF015) |
 | POST | `/api/portaria/confirmar` | Registra a entrada (check-in) do `codigo`. Quem confirmou fica gravado como o usuário logado. 409 se a reserva está cancelada ou o código já foi usado (RF016) |
 
 ## Cozinha: cardápio
@@ -119,6 +123,7 @@ A senha é guardada com hash e nunca aparece nas respostas. É por aqui que a co
 
 | Método | Rota | O que faz |
 | --- | --- | --- |
+| POST | `/api/cozinha/usuarios/importar` | Cria varios usuarios de uma vez. Body: `{ "conteudo": "<texto do .txt>", "tipo": "ALUNO" }` (tipo opcional: ALUNO, PORTARIA ou COZINHA). Cada item e criado separadamente; a resposta traz `criados`, `erros` (item, texto e motivo) e `senhaPadraoAplicada`. Formato do arquivo: itens separados por `;` ou quebra de linha; email e senha separados por ` - `; sem senha, usa `ru123456`. Maximo de 500 itens por arquivo |
 | GET | `/api/cozinha/reservas?de=&ate=&usuarioId=&blocoId=&status=&pagina=&limite=` | Lista reservas com filtros (dia de servico entre `de` e `ate`, aluno, bloco, `CONFIRMADA` ou `CANCELADA`). Paginado (`limite` ate 100). Acesso so COZINHA; ALUNO e PORTARIA recebem 403 |
 
 ## Cozinha: antecedência das reservas

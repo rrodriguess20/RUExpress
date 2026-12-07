@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const { UsuarioRepository } = require('../infrastructure/repositories/UsuarioRepository');
 const { validarId } = require('./CardapioService');
 const { RequisicaoInvalidaError, NaoEncontradoError, ConflitoError } = require('../domain/erros/AppErros');
+const { interpretarArquivo, nomeDoEmail } = require('../domain/importacaoUsuarios');
 
 const TIPOS = ['ALUNO', 'COZINHA', 'PORTARIA'];
 const NOME_MAX = 255;
@@ -145,6 +146,36 @@ class UsuarioService {
     } catch (err) { throw this._traduzirErro(err); }
     if (!usuario) throw new NaoEncontradoError('Usuario nao encontrado.');
     return usuario;
+  }
+
+  /**
+   * Importacao em lote a partir do texto do arquivo (ver domain/importacaoUsuarios.js).
+   * Cada item e criado separadamente: um erro (email invalido, ja cadastrado...)
+   * nao impede os outros. Devolve o relatorio com criados e erros.
+   */
+  async importar(texto, tipo = 'ALUNO') {
+    const tipoN = String(tipo).toUpperCase();
+    if (!TIPOS.includes(tipoN)) throw new RequisicaoInvalidaError(`tipo deve ser um de: ${TIPOS.join(', ')}`);
+
+    const itens = interpretarArquivo(texto);
+    const criados = [];
+    const erros = [];
+    let senhaPadraoAplicada = 0;
+
+    for (const item of itens) {
+      try {
+        const usuario = await this.criar({
+          nome: nomeDoEmail(item.email), email: item.email, senha: item.senha, tipo: tipoN,
+        });
+        criados.push({ item: item.item, id: usuario.id, nome: usuario.nome, email: usuario.email, tipo: usuario.tipo });
+        if (item.senhaPadrao) senhaPadraoAplicada += 1;
+      } catch (err) {
+        if (!(err instanceof RequisicaoInvalidaError) && !(err instanceof ConflitoError)) throw err;
+        erros.push({ item: item.item, texto: item.texto, motivo: err.message });
+      }
+    }
+
+    return { total: itens.length, criados, erros, senhaPadraoAplicada };
   }
 
   /** 23505 (email repetido) e 23503 (FK, corrida com uma reserva nova) viram 409 amigavel */

@@ -31,7 +31,7 @@ function createApp() {
   const app = express();
   const origens = config.corsOrigin === '*' ? '*' : config.corsOrigin.split(',').map((o) => o.trim());
   app.use(cors({ origin: origens }));
-  app.use(express.json());
+  app.use(express.json({ limit: '1mb' }));
 
   // Limita tentativas de login e de cadastro por IP (protecao contra forca bruta e cadastro em massa)
   const limiteAuth = rateLimit({

@@ -6,6 +6,14 @@ import { exigirSessao, logout } from '../services/sessao.js'
 
 const TAMANHO_PAGINA = 15
 
+/** Rotulo e classe visual de cada status da reserva */
+const STATUS = {
+  CONFIRMADA: { texto: 'Confirmada', classe: 'confirmada' },
+  UTILIZADA: { texto: 'Utilizada', classe: 'confirmada' },
+  CANCELADA: { texto: 'Cancelada', classe: 'cancelada' },
+  EXPIRADA: { texto: 'Expirada', classe: 'expirada' },
+}
+
 const el = (id) => document.querySelector(`#${id}`)
 
 function formatarData(isoDate) {
@@ -110,8 +118,9 @@ async function iniciar() {
 
       const tdStatus = document.createElement('td')
       const chip = document.createElement('span')
-      chip.className = `chip-status ${r.status === 'CANCELADA' ? 'cancelada' : 'confirmada'}`
-      chip.textContent = r.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada'
+      const situacao = STATUS[r.status] || { texto: r.status, classe: 'expirada' }
+      chip.className = `chip-status ${situacao.classe}`
+      chip.textContent = situacao.texto
       tdStatus.appendChild(chip)
       linha.appendChild(tdStatus)
 
