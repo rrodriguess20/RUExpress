@@ -18,12 +18,14 @@
 #cardapio-form input,
 #cardapio-form textarea,
 #grade-form input,
+#grade-form select,
 .bloco-edit input {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--white);
   color: var(--text-dark);
+  font: inherit;
 }
 
 #cardapio-form textarea {

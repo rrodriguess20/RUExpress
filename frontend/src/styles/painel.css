@@ -69,6 +69,8 @@ body {
 /* ---------- Conteúdo ---------- */
 .panel-main {
   display: grid;
+  /* minmax(0, 1fr): conteudo largo (ex.: tabela de reservas) rola dentro do card em vez de alargar a pagina */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   max-width: 720px;
   margin: 0 auto;
