@@ -158,13 +158,13 @@ tests/
 
 ## 👥 Equipe
 
-| Nome |
-|---|
-| Joaquim Cabral |
-| Josué Rocha |
-| Kildery Rodrigues |
-| Pedro Lucas |
-| Rebeca Rodrigues |
+| Nome | Função |
+|---| --- |
+| Joaquim Cabral | scrum |
+| Josué Rocha | Qa |
+| Kildery Rodrigues | Frontend |
+| Pedro Lucas | Backend |
+| Rebeca Rodrigues | PO |
 
 ## 📄 Licença
 
