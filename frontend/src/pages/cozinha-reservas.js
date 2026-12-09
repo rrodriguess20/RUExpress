@@ -1,7 +1,7 @@
 import '../style.css'
 import '../styles/painel.css'
 import '../styles/reservas-cozinha.css'
-import { api, clearSession } from '../services/api.js'
+import { api, clearSession, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, logout } from '../services/sessao.js'
 
 const TAMANHO_PAGINA = 15
@@ -49,6 +49,7 @@ async function iniciar() {
     if (el('f-de').value) p.set('de', el('f-de').value)
     if (el('f-ate').value) p.set('ate', el('f-ate').value)
     if (el('f-status').value) p.set('status', el('f-status').value)
+    if (el('f-refeicao').value) p.set('refeicao', el('f-refeicao').value)
     if (el('f-bloco').value) p.set('blocoId', el('f-bloco').value)
     if (el('f-aluno').value) p.set('usuarioId', el('f-aluno').value)
     return p.toString()
@@ -66,7 +67,7 @@ async function iniciar() {
     for (const b of data.blocos) {
       const opcao = document.createElement('option')
       opcao.value = String(b.id)
-      opcao.textContent = `${b.titulo} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)}`
+      opcao.textContent = `${nomeRefeicao(b.refeicao)} · ${b.titulo} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)}`
       select.appendChild(opcao)
     }
   }
@@ -114,6 +115,7 @@ async function iniciar() {
       const linha = document.createElement('tr')
       linha.appendChild(celula(formatarData(r.data_servico)))
       linha.appendChild(celula(r.aluno_nome))
+      linha.appendChild(celula(nomeRefeicao(r.refeicao)))
       linha.appendChild(celula(`${r.bloco_titulo} · ${hora(r.horario_inicio)} – ${hora(r.horario_fim)}`))
 
       const tdStatus = document.createElement('td')

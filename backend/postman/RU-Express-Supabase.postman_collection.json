@@ -1510,7 +1510,7 @@
           ]
         },
         {
-          "name": "Conceder encaixe (RF019)",
+          "name": "Conceder encaixe para aluno que ja reservou (409, RF006)",
           "request": {
             "method": "POST",
             "header": [
@@ -1552,8 +1552,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.test('status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+                  "// O aluno de teste ja tem reserva ativa hoje: o encaixe deve ser recusado (uma reserva ativa por dia)",
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"mensagem cita a reserva ativa\", () => pm.expect(pm.response.json().mensagem).to.match(/reserva ativa/));"
                 ]
               }
             }
@@ -1602,7 +1603,7 @@
           ]
         },
         {
-          "name": "Cancelar reserva (RF010)",
+          "name": "Cancelar reserva apos o check-in (409)",
           "request": {
             "method": "POST",
             "header": [
@@ -1645,7 +1646,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+                  "// A entrada deste codigo ja foi confirmada na pasta 4: cancelar depois do check-in e proibido",
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"mensagem de entrada registrada\", () => pm.expect(pm.response.json().mensagem).to.match(/Entrada ja registrada/));"
                 ]
               }
             }

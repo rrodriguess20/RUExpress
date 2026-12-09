@@ -2,7 +2,7 @@ import '../style.css'
 import '../styles/painel.css'
 import '../styles/cozinha.css'
 import '../styles/passe.css'
-import { api, clearSession, toApiDate } from '../services/api.js'
+import { api, clearSession, toApiDate, REFEICOES, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, logout } from '../services/sessao.js'
 
 const ATUALIZACAO_MS = 10000
@@ -104,7 +104,7 @@ function iniciarCozinha({ token, usuario }) {
         <span></span><span></span>
       </div>
     `
-    cartao.querySelector('.bloco-topo strong').textContent = `${hora(bloco.horario_inicio)} – ${hora(bloco.horario_fim)} · ${bloco.titulo}`
+    cartao.querySelector('.bloco-topo strong').textContent = `${nomeRefeicao(bloco.refeicao)} · ${hora(bloco.horario_inicio)} – ${hora(bloco.horario_fim)} · ${bloco.titulo}`
     cartao.querySelector('.chip').textContent = chip.texto
     const [ocupadasEl, restantesEl] = cartao.querySelectorAll('.bloco-meta span')
     ocupadasEl.textContent = `${ocupadas} de ${cap} ocupadas`
@@ -166,7 +166,7 @@ function iniciarCozinha({ token, usuario }) {
       for (const b of grade.data.blocos) {
         const opcao = document.createElement('option')
         opcao.value = b.id
-        opcao.textContent = `${hora(b.horario_inicio)} – ${hora(b.horario_fim)} (${Math.max(b.vagas_restantes, 0)} vagas)`
+        opcao.textContent = `${nomeRefeicao(b.refeicao)} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)} (${Math.max(b.vagas_restantes, 0)} vagas)`
         select.appendChild(opcao)
       }
     }
@@ -245,6 +245,20 @@ function iniciarCozinha({ token, usuario }) {
     el('ind-reservado').textContent = ok ? data.totalReservado : '–'
     el('ind-validados').textContent = ok ? data.totalConfirmadoEntrada : '–'
     el('ind-encaixes').textContent = ok ? data.totalEncaixes : '–'
+    const porRefeicao = el('ind-por-refeicao')
+    porRefeicao.innerHTML = ''
+    if (!ok || !data.porRefeicao) return
+    for (const r of REFEICOES) {
+      const n = data.porRefeicao[r.id] || { totalReservado: 0, totalConfirmadoEntrada: 0, totalEncaixes: 0 }
+      const linha = document.createElement('tr')
+      for (const valor of [r.nome, n.totalReservado, n.totalConfirmadoEntrada, n.totalEncaixes]) {
+        const celula = document.createElement('td')
+        celula.textContent = valor
+        linha.appendChild(celula)
+      }
+      linha.dataset.refeicao = r.id
+      porRefeicao.appendChild(linha)
+    }
   }
 
   // ---------- RF020: cardápio ----------
@@ -308,6 +322,12 @@ function iniciarCozinha({ token, usuario }) {
   }
 
   ;['grade-abertura', 'grade-duracao', 'grade-quantidade'].forEach((id) => el(id).addEventListener('input', atualizarPrevia))
+  // Sugere um horario de abertura tipico para cada refeicao (a cozinha pode mudar)
+  const ABERTURA_SUGERIDA = { MERENDA_MANHA: '09:00', ALMOCO: '11:00', MERENDA_TARDE: '15:00' }
+  el('grade-refeicao').addEventListener('change', (event) => {
+    el('grade-abertura').value = ABERTURA_SUGERIDA[event.target.value] || el('grade-abertura').value
+    atualizarPrevia()
+  })
 
   async function carregarBlocos() {
     ocultar(el('grade-mensagem'))
@@ -329,7 +349,7 @@ function iniciarCozinha({ token, usuario }) {
           <button type="button" class="ghost-button">Desativar</button>
         </div>
       `
-      cartao.querySelector('strong').textContent = `${b.titulo} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)}`
+      cartao.querySelector('strong').textContent = `${nomeRefeicao(b.refeicao)} · ${b.titulo} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)}`
       const input = cartao.querySelector('input')
       input.value = b.capacidade_maxima
       const [salvar, desativar] = cartao.querySelectorAll('button')
@@ -353,14 +373,16 @@ function iniciarCozinha({ token, usuario }) {
       duracaoMinutos: Number(el('grade-duracao').value),
       quantidade: Number(el('grade-quantidade').value),
       capacidadeMaxima: Number(el('grade-capacidade').value),
+      refeicao: el('grade-refeicao').value,
       substituirGrade: true
     }
-    const confirmar = window.confirm('Gerar esta grade? Os blocos ativos atuais serão desativados e substituídos.')
+    const nomeGrade = nomeRefeicao(corpo.refeicao)
+    const confirmar = window.confirm(`Gerar a grade de ${nomeGrade}? Os blocos ativos de ${nomeGrade} serão desativados e substituídos (as outras refeições não mudam).`)
     if (!confirmar) return
 
     const { ok, data } = await chamar('/cozinha/blocos-horario/gerar', { method: 'POST', body: corpo })
     if (ok) {
-      mensagem(el('grade-mensagem'), 'success', `Grade gerada com ${data.blocos.length} blocos.`)
+      mensagem(el('grade-mensagem'), 'success', `Grade de ${nomeGrade} gerada com ${data.blocos.length} blocos.`)
       carregarBlocos()
     } else {
       mensagem(el('grade-mensagem'), 'error', data.mensagem || 'Não foi possível gerar a grade.')

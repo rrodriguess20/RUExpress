@@ -55,7 +55,7 @@
             </h1>
 
             <p class="header-description">
-              Confira sua refeição de hoje.
+              Confira suas refeições de hoje.
             </p>
           </div>
         </header>
@@ -64,14 +64,26 @@
           <div class="section-heading">
             <div>
               <p class="section-label">Hoje</p>
-              <h2>Sua refeição</h2>
+              <h2>Suas refeições</h2>
             </div>
 
             <span class="date" id="current-date"></span>
           </div>
 
-          <!-- ESTADO: SEM AGENDAMENTO -->
-          <article id="no-reservation" class="meal-card">
+          <!-- Uma linha por refeicao do dia (merenda da manha, almoco, merenda da tarde), montada em home.js -->
+          <div id="refeicoes-dia" class="refeicoes-dia" aria-live="polite">
+            <p class="refeicoes-carregando">Carregando suas refeições...</p>
+          </div>
+
+          <p
+            id="reserva-mensagem"
+            class="reserva-mensagem"
+            role="alert"
+            hidden
+          ></p>
+
+          <!-- ESTADO: NENHUM HORARIO HOJE (a cozinha ainda nao abriu horarios para nenhuma refeicao) -->
+          <article id="no-reservation" class="meal-card hidden">
             <div class="meal-card-content">
               <span class="meal-icon">🍽️</span>
 
@@ -80,11 +92,11 @@
                   Não agendado
                 </span>
 
-                <h3>Você ainda não agendou sua refeição.</h3>
+                <h3>Nenhum horário disponível para hoje.</h3>
 
                 <p>
-                  Escolha um horário disponível e garanta
-                  sua refeição no Restaurante Universitário.
+                  Escolha outro dia para agendar sua refeição
+                  no Restaurante Universitário.
                 </p>
               </div>
             </div>
@@ -99,64 +111,53 @@
             </button>
           </article>
 
-          <!-- ESTADO: COM AGENDAMENTO -->
-          <article
-            id="reservation"
-            class="meal-card reservation-card hidden"
-          >
-            <div class="meal-card-content">
-              <span class="meal-icon">✓</span>
+          <!-- MODELO: refeicao reservada -->
+          <template id="tpl-reservada">
+            <article class="meal-card reservation-card">
+              <div class="meal-card-content">
+                <span class="meal-icon">✓</span>
 
-              <div>
-                <span class="status-badge success">
-                  Refeição agendada
-                </span>
-
-                <h3>Sua refeição está confirmada!</h3>
-
-                <p>
-                  Refeição agendada para
-                  <strong id="reservation-time">
-                    11:30 - 12:00
-                  </strong>
-                </p>
+                <div>
+                  <span class="status-badge success">Agendada</span>
+                  <h3></h3>
+                  <p>
+                    Horário:
+                    <strong class="reserva-horario"></strong>
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              class="primary-button"
-              id="qr-button"
-            >
-              Acessar QR Code / Fazer Check-in
-              <span>→</span>
-            </button>
-
-            <div class="reserva-acoes">
-              <button
-                type="button"
-                class="ghost-button"
-                id="reagendar-botao"
-              >
-                Reagendar
+              <button type="button" class="primary-button qr-button">
+                Acessar QR Code / Fazer Check-in
+                <span>→</span>
               </button>
 
-              <button
-                type="button"
-                class="ghost-button perigo"
-                id="cancelar-botao"
-              >
-                Cancelar reserva
-              </button>
-            </div>
+              <div class="reserva-acoes">
+                <button type="button" class="ghost-button reagendar-botao">Reagendar</button>
+                <button type="button" class="ghost-button perigo cancelar-botao">Cancelar reserva</button>
+              </div>
+            </article>
+          </template>
 
-            <p
-              id="reserva-mensagem"
-              class="reserva-mensagem"
-              role="alert"
-              hidden
-            ></p>
-          </article>
+          <!-- MODELO: refeicao sem reserva -->
+          <template id="tpl-livre">
+            <article class="meal-card meal-card-livre">
+              <div class="meal-card-content">
+                <span class="meal-icon">🍽️</span>
+
+                <div>
+                  <span class="status-badge warning">Não agendado</span>
+                  <h3></h3>
+                  <p class="livre-texto"></p>
+                </div>
+              </div>
+
+              <button type="button" class="primary-button agendar-botao">
+                Agendar
+                <span>→</span>
+              </button>
+            </article>
+          </template>
         </section>
 
         <!-- ACESSO RÁPIDO -->

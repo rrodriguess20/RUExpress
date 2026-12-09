@@ -1,7 +1,7 @@
 import '../style.css'
 import '../styles/agendamento.css'
 import '../styles/passe.css'
-import { api, toApiDate } from '../services/api.js'
+import { api, toApiDate, REFEICOES, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 const scheduleDate = document.querySelector('#schedule-date')
@@ -15,6 +15,14 @@ const message = document.querySelector('#schedule-message')
 let token = null
 
 let selectedSlot = null
+
+// Refeicao escolhida nas abas (pode vir da Home: /agendamento.html?refeicao=ALMOCO)
+const refeicaoDaUrl = new URLSearchParams(window.location.search).get('refeicao')
+let refeicaoAtual = REFEICOES.some((r) => r.id === refeicaoDaUrl) ? refeicaoDaUrl : null
+// Dados do dia escolhido: todos os blocos ativos e as reservas do aluno (uma por refeicao)
+let blocosDoDia = []
+let minhasReservas = []
+const mealTabs = document.querySelector('#meal-tabs')
 
 const hoje = new Date()
 scheduleDay.value = toApiDate(hoje)
@@ -50,23 +58,56 @@ function situacaoDoBloco(bloco) {
   return { texto: `${bloco.vagas_restantes} vagas`, disponivel: true }
 }
 
-function renderGrade(blocos) {
+/** Abas das refeicoes; as que ja tem reserva do aluno mostram um ✓ */
+function renderAbas() {
+  mealTabs.innerHTML = ''
+  for (const refeicao of REFEICOES) {
+    const aba = document.createElement('button')
+    aba.type = 'button'
+    aba.className = `meal-tab${refeicao.id === refeicaoAtual ? ' selected' : ''}`
+    aba.dataset.refeicao = refeicao.id
+    aba.setAttribute('role', 'tab')
+    aba.setAttribute('aria-selected', String(refeicao.id === refeicaoAtual))
+    const reservada = minhasReservas.some((p) => p.refeicao === refeicao.id)
+    aba.textContent = reservada ? `${refeicao.nome} ✓` : refeicao.nome
+    aba.addEventListener('click', () => {
+      refeicaoAtual = refeicao.id
+      renderAbas()
+      renderGrade()
+    })
+    mealTabs.appendChild(aba)
+  }
+}
+
+function renderGrade() {
   timeGrid.innerHTML = ''
   selectedSlot = null
   selectedTime.textContent = 'Nenhum horário selecionado'
   confirmButton.disabled = true
+  hideMessage()
 
+  const blocos = blocosDoDia.filter((b) => b.refeicao === refeicaoAtual)
   if (blocos.length === 0) {
-    timeGrid.innerHTML = '<p class="grid-loading">Nenhum bloco de horário cadastrado para este dia.</p>'
+    timeGrid.innerHTML = '<p class="grid-loading"></p>'
+    timeGrid.firstChild.textContent = `Nenhum horário de ${nomeRefeicao(refeicaoAtual).toLowerCase()} cadastrado para este dia.`
     return
+  }
+
+  // Uma reserva por refeicao por dia: com reserva, os horarios ficam so para consulta
+  const reservaDaRefeicao = minhasReservas.find((p) => p.refeicao === refeicaoAtual)
+  if (reservaDaRefeicao) {
+    const inicio = formatarHora(reservaDaRefeicao.bloco.horario_inicio)
+    const fim = formatarHora(reservaDaRefeicao.bloco.horario_fim)
+    showMessage('info', `Você já reservou ${nomeRefeicao(refeicaoAtual).toLowerCase()} neste dia (${inicio} - ${fim}). Para mudar o horário, use "Reagendar" na tela inicial.`)
   }
 
   for (const bloco of blocos) {
     const situacao = situacaoDoBloco(bloco)
     const botao = document.createElement('button')
     botao.type = 'button'
-    botao.className = `time-slot${situacao.disponivel ? '' : ' unavailable'}`
-    botao.disabled = !situacao.disponivel
+    const disponivel = situacao.disponivel && !reservaDaRefeicao
+    botao.className = `time-slot${disponivel ? '' : ' unavailable'}`
+    botao.disabled = !disponivel
     botao.dataset.id = bloco.id
     botao.dataset.time = `${formatarHora(bloco.horario_inicio)} - ${formatarHora(bloco.horario_fim)}`
     botao.innerHTML = `
@@ -94,16 +135,31 @@ async function carregarGrade(apiDate) {
   mostrarDia(apiDate)
   timeGrid.innerHTML = '<p class="grid-loading">Carregando horários...</p>'
 
-  const { ok, data } = await api(`/aluno/blocos?data=${apiDate}`)
-  if (!ok) {
+  const [grade, minhas] = await Promise.all([
+    api(`/aluno/blocos?data=${apiDate}`),
+    api(`/aluno/reservas/minhas?data=${apiDate}`, { token })
+  ])
+  if (!grade.ok) {
+    blocosDoDia = []
+    minhasReservas = []
+    renderAbas()
     timeGrid.innerHTML = ''
     selectedTime.textContent = 'Nenhum horário selecionado'
     confirmButton.disabled = true
-    showMessage('error', data.mensagem || 'Não foi possível carregar os horários.')
+    showMessage('error', grade.data.mensagem || 'Não foi possível carregar os horários.')
     return
   }
-  hideMessage()
-  renderGrade(data.blocos)
+  blocosDoDia = grade.data.blocos
+  minhasReservas = minhas.ok ? minhas.data.reservas : []
+
+  // Sem refeicao escolhida: a primeira do dia que tem horarios e ainda nao foi reservada
+  if (!refeicaoAtual) {
+    const livre = REFEICOES.find((r) =>
+      blocosDoDia.some((b) => b.refeicao === r.id) && !minhasReservas.some((p) => p.refeicao === r.id))
+    refeicaoAtual = (livre || REFEICOES.find((r) => blocosDoDia.some((b) => b.refeicao === r.id)) || REFEICOES[1]).id
+  }
+  renderAbas()
+  renderGrade()
 }
 
 scheduleDay.addEventListener('change', () => {
@@ -125,7 +181,7 @@ confirmButton.addEventListener('click', async () => {
     body: {
       data: scheduleDay.value,
       blocoId: Number(selectedSlot.dataset.id),
-      tipoRefeicao: 'almoco'
+      tipoRefeicao: 'padrao'
     }
   })
 
@@ -136,7 +192,7 @@ confirmButton.addEventListener('click', async () => {
     return
   }
 
-  showMessage('success', 'Refeição agendada com sucesso!')
+  showMessage('success', `${nomeRefeicao(refeicaoAtual)} agendada com sucesso!`)
 
   // O passe (QR Code) fica disponível na Home
   setTimeout(() => {

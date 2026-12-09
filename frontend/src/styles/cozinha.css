@@ -256,3 +256,20 @@
   color: var(--green-dark);
   font-weight: bold;
 }
+
+/* Indicadores por refeicao (merenda da manha, almoco, merenda da tarde) */
+.tabela-refeicoes {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.tabela-refeicoes th,
+.tabela-refeicoes td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+.tabela-refeicoes th { font-weight: 600; color: #4b5563; }
+.tabela-refeicoes td:not(:first-child),
+.tabela-refeicoes th:not(:first-child) { text-align: right; }

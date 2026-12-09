@@ -25,6 +25,11 @@ class UsuarioRepository {
     return r.rows[0] || null;
   }
 
+  async contarTipo(tipo) {
+    const r = await query('SELECT COUNT(*) AS total FROM usuarios WHERE tipo = $1', [tipo]);
+    return Number(r.rows[0].total);
+  }
+
   async existeTipo(tipo) {
     const r = await query('SELECT 1 FROM usuarios WHERE tipo = $1 LIMIT 1', [tipo]);
     return r.rowCount > 0;

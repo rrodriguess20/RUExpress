@@ -56,3 +56,16 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   const data = await response.json().catch(() => ({}))
   return { ok: response.ok, status: response.status, data }
 }
+
+/** Refeicoes (turnos) do dia, na ordem em que acontecem. `id` e o valor usado pela API. */
+export const REFEICOES = [
+  { id: 'MERENDA_MANHA', nome: 'Merenda da manhã' },
+  { id: 'ALMOCO', nome: 'Almoço' },
+  { id: 'MERENDA_TARDE', nome: 'Merenda da tarde' }
+]
+
+/** Nome de exibicao de uma refeicao ('ALMOCO' -> 'Almoço') */
+export function nomeRefeicao(id) {
+  const refeicao = REFEICOES.find((r) => r.id === id)
+  return refeicao ? refeicao.nome : id || ''
+}

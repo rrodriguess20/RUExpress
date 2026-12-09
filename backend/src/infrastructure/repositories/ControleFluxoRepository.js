@@ -9,8 +9,8 @@ class ControleFluxoRepository {
   }
 
   /** RF016 - registra o check-in (confirmacao de entrada) de uma reserva */
-  async confirmarCheckIn(reservaId, validadoPor) {
-    const r = await query(
+  async confirmarCheckIn(reservaId, validadoPor, q = query) {
+    const r = await q(
       `INSERT INTO controle_fluxo (reserva_id, check_in, validado_por)
        VALUES ($1, CURRENT_TIMESTAMP, $2)
        ON CONFLICT (reserva_id) DO UPDATE SET check_in = CURRENT_TIMESTAMP, validado_por = EXCLUDED.validado_por

@@ -8,7 +8,11 @@ const { CardapioRepository } = require('../../infrastructure/repositories/Cardap
 const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
 const { gerarQrCodeDataUrl } = require('../../infrastructure/qrcode/gerarQrCode');
 const { janelaDoBloco, formatarDataHora, dataLocalISO, agoraLocalSQL } = require('../../domain/janelaReserva');
-const { AcessoNegadoError, RequisicaoInvalidaError } = require('../../domain/erros/AppErros');
+const { AcessoNegadoError, RequisicaoInvalidaError, ConflitoError } = require('../../domain/erros/AppErros');
+const { transacao } = require('../../infrastructure/db/pool');
+const { validarRefeicao, nomeRefeicao } = require('../../domain/refeicoes');
+
+const MSG_RESERVA_DUPLICADA = 'Usuario ja possui uma reserva ativa para esta refeicao neste dia.';
 
 const reservaRepository = new ReservaRepository();
 const controleFluxoRepository = new ControleFluxoRepository();
@@ -34,6 +38,14 @@ async function expirarVencidas() {
   await reservaRepository.expirarVencidas(agoraLocalSQL());
 }
 
+/** 23505 no indice reservas_ativa_por_usuario_dia = segunda reserva ativa no mesmo dia (RF006) */
+function traduzirReservaDuplicada(err) {
+  if (err && err.code === '23505' && /reservas_ativa_por_usuario_dia/.test(err.constraint || err.message)) {
+    return new ConflitoError(MSG_RESERVA_DUPLICADA);
+  }
+  return err;
+}
+
 function gerarCodigo() {
   return crypto.randomBytes(4).toString('hex').toUpperCase();
 }
@@ -47,6 +59,7 @@ class ReservaController {
   constructor() {
     this.reservar = this.reservar.bind(this);
     this.minhaReserva = this.minhaReserva.bind(this);
+    this.minhasReservas = this.minhasReservas.bind(this);
     this.historico = this.historico.bind(this);
     this.listarCozinha = this.listarCozinha.bind(this);
     this.trocar = this.trocar.bind(this);
@@ -72,10 +85,11 @@ class ReservaController {
 
       const bloco = await blocoRepository.buscarPorId(blocoId);
       if (!bloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Bloco de horario nao encontrado.' });
+      if (!bloco.ativo) return res.status(409).json({ status: 'ERRO', mensagem: 'Este bloco de horario esta desativado.' });
 
-      // RF006 - uma reserva ativa por usuario por dia
-      const existente = await reservaRepository.buscarAtivaDoUsuarioNoDia(usuarioId, cardapio.id);
-      if (existente) return res.status(409).json({ status: 'ERRO', mensagem: 'Usuario ja possui uma reserva ativa para este dia.' });
+      // RF006 - uma reserva ativa por usuario por refeicao (turno) por dia
+      const existente = await reservaRepository.buscarAtivaDoUsuarioNoDia(usuarioId, cardapio.id, bloco.refeicao);
+      if (existente) return res.status(409).json({ status: 'ERRO', mensagem: MSG_RESERVA_DUPLICADA });
 
       // Janela de reserva: ainda fechada (antes da antecedencia) ou ja encerrada
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
@@ -89,41 +103,73 @@ class ReservaController {
         });
       }
 
-      // RF005 - bloco lotado
-      const ocupadas = await reservaRepository.contarOcupacao(bloco.id, cardapio.id);
-      if (ocupadas >= bloco.capacidade_maxima) return res.status(409).json({ status: 'ERRO', mensagem: 'Bloco esta lotado.' });
-
-      const reserva = await reservaRepository.criar({
-        usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(),
+      // RF005/RF006 dentro de uma transacao: o aluno e o bloco ficam bloqueados enquanto
+      // as vagas sao contadas e a reserva e criada (requisicoes simultaneas esperam a vez)
+      const reserva = await transacao(async (q) => {
+        await reservaRepository.travarUsuario(usuarioId, q);
+        await reservaRepository.travarBloco(bloco.id, q);
+        if (await reservaRepository.buscarAtivaDoUsuarioNoDia(usuarioId, cardapio.id, bloco.refeicao, q)) {
+          throw new ConflitoError(MSG_RESERVA_DUPLICADA);
+        }
+        const ocupadas = await reservaRepository.contarOcupacao(bloco.id, cardapio.id, q);
+        if (ocupadas >= bloco.capacidade_maxima) throw new ConflitoError('Bloco esta lotado.');
+        return reservaRepository.criar({
+          usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(), refeicao: bloco.refeicao,
+        }, q);
       });
       res.status(201).json({ status: 'OK', mensagem: 'Reserva criada com sucesso.', reserva: await comQrCode(reserva) });
     } catch (err) {
       if (err.code === '23503') return res.status(404).json({ status: 'ERRO', mensagem: 'usuarioId informado nao existe.' });
-      next(err);
+      next(traduzirReservaDuplicada(err));
     }
   }
 
-  /** RF007/RF008 - reserva ativa do aluno logado numa data, com o passe (QR Code) e o bloco */
+  /** Passe de uma reserva: reserva com QR Code, bloco, se a entrada ja foi registrada e a janela de entrada */
+  async _passe(reserva, data, antecedencia) {
+    const bloco = await blocoRepository.buscarPorId(reserva.bloco_id);
+    const janela = janelaDoBloco(bloco, data, antecedencia);
+    return {
+      refeicao: reserva.refeicao,
+      reserva: await comQrCode(reserva),
+      bloco,
+      entradaRegistrada: await entradaRegistrada(reserva.id),
+      entrada: { inicio: janela.inicio, fim: janela.fim },
+    };
+  }
+
+  /**
+   * RF007/RF008 - reserva ativa do aluno logado numa data, com o passe (QR Code) e o bloco.
+   * `?refeicao=` escolhe o turno; sem ele, devolve a primeira reserva ativa do dia
+   * (compatibilidade). Para todas as refeicoes do dia, use GET /reservas/minhas.
+   */
   async minhaReserva(req, res, next) {
     try {
+      const refeicao = req.query.refeicao === undefined || req.query.refeicao === '' ? null : validarRefeicao(req.query.refeicao);
       await expirarVencidas();
       const cardapio = await cardapioRepository.buscarPorData(req.query.data);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
 
-      const reserva = await reservaRepository.buscarAtivaDoUsuarioNoDia(req.usuario.id, cardapio.id);
-      if (!reserva) return res.status(404).json({ status: 'ERRO', mensagem: 'Voce nao tem reserva ativa para esta data.' });
-
-      const bloco = await blocoRepository.buscarPorId(reserva.bloco_id);
-      const entradaJaRegistrada = await entradaRegistrada(reserva.id);
+      const reserva = await reservaRepository.buscarAtivaDoUsuarioNoDia(req.usuario.id, cardapio.id, refeicao);
+      if (!reserva) {
+        const quando = refeicao ? `para ${nomeRefeicao(refeicao)} nesta data` : 'para esta data';
+        return res.status(404).json({ status: 'ERRO', mensagem: `Voce nao tem reserva ativa ${quando}.` });
+      }
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
-      const janela = janelaDoBloco(bloco, req.query.data, antecedencia);
-      res.json({
-        status: 'OK',
-        reserva: await comQrCode(reserva),
-        bloco,
-        entradaRegistrada: entradaJaRegistrada,
-        entrada: { inicio: janela.inicio, fim: janela.fim },
-      });
+      res.json({ status: 'OK', ...(await this._passe(reserva, req.query.data, antecedencia)) });
+    } catch (err) { next(err); }
+  }
+
+  /** Todas as reservas ativas do aluno logado numa data (uma por refeicao), cada uma com o seu passe */
+  async minhasReservas(req, res, next) {
+    try {
+      await expirarVencidas();
+      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      if (!cardapio) return res.json({ status: 'OK', data: req.query.data, reservas: [] });
+      const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
+      const reservas = await reservaRepository.listarAtivasDoUsuarioNoDia(req.usuario.id, cardapio.id);
+      const passes = [];
+      for (const r of reservas) passes.push(await this._passe(r, req.query.data, antecedencia));
+      res.json({ status: 'OK', data: req.query.data, reservas: passes });
     } catch (err) { next(err); }
   }
 
@@ -156,13 +202,14 @@ class ReservaController {
       if (status !== undefined && !['CONFIRMADA', 'CANCELADA', 'EXPIRADA', 'UTILIZADA'].includes(status)) {
         throw new RequisicaoInvalidaError('status deve ser CONFIRMADA, CANCELADA, EXPIRADA ou UTILIZADA');
       }
+      const refeicao = q.refeicao === undefined || q.refeicao === '' ? undefined : validarRefeicao(q.refeicao);
       const usuarioId = q.usuarioId === undefined ? undefined : idInteiro(q.usuarioId, 'usuarioId');
       const blocoId = q.blocoId === undefined ? undefined : idInteiro(q.blocoId, 'blocoId');
       const limite = Math.min(Math.max(parseInt(q.limite, 10) || 20, 1), 100);
       const pagina = Math.max(parseInt(q.pagina, 10) || 1, 1);
 
       const { itens, total } = await reservaRepository.listarParaCozinha({
-        de: q.de || undefined, ate: q.ate || undefined, usuarioId, blocoId, status,
+        de: q.de || undefined, ate: q.ate || undefined, usuarioId, blocoId, status, refeicao,
         limite, deslocamento: (pagina - 1) * limite,
       });
       res.json({ status: 'OK', total, pagina, limite, totalPaginas: Math.ceil(total / limite), itens });
@@ -203,6 +250,14 @@ class ReservaController {
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
       const novoBloco = await blocoRepository.buscarPorId(novoBlocoId);
       if (!novoBloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Novo bloco nao encontrado.' });
+      if (!novoBloco.ativo) return res.status(409).json({ status: 'ERRO', mensagem: 'O novo bloco de horario esta desativado.' });
+      // A troca e so de horario: mudar de refeicao e cancelar e reservar a outra
+      if (novoBloco.refeicao !== reservaAtual.refeicao) {
+        return res.status(409).json({
+          status: 'ERRO',
+          mensagem: `So e possivel trocar para outro horario da mesma refeicao (${nomeRefeicao(reservaAtual.refeicao)}).`,
+        });
+      }
 
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
       const janela = janelaDoBloco(novoBloco, data, antecedencia);
@@ -211,10 +266,13 @@ class ReservaController {
         return res.status(409).json({ status: 'ERRO', mensagem: `Reservas para o novo bloco abrem em ${formatarDataHora(janela.abreEm)}.`, abreEm: janela.abreEm });
       }
 
-      const ocupadas = await reservaRepository.contarOcupacao(novoBloco.id, cardapio.id);
-      if (ocupadas >= novoBloco.capacidade_maxima) return res.status(409).json({ status: 'ERRO', mensagem: 'Novo bloco esta lotado.' });
-
-      const reserva = await reservaRepository.trocarBloco(reservaAtual.id, novoBloco.id);
+      // Conta as vagas e troca com o novo bloco bloqueado (evita overbooking em trocas simultaneas)
+      const reserva = await transacao(async (q) => {
+        await reservaRepository.travarBloco(novoBloco.id, q);
+        const ocupadas = await reservaRepository.contarOcupacao(novoBloco.id, cardapio.id, q);
+        if (ocupadas >= novoBloco.capacidade_maxima) throw new ConflitoError('Novo bloco esta lotado.');
+        return reservaRepository.trocarBloco(reservaAtual.id, novoBloco.id, q);
+      });
       res.json({ status: 'OK', mensagem: 'Bloco trocado com sucesso.', reserva: await comQrCode(reserva) });
     } catch (err) { next(err); }
   }

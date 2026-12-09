@@ -1,7 +1,7 @@
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
-import { api, clearSession } from '../services/api.js'
+import { api, clearSession, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 const TAMANHO_PAGINA = 10
@@ -50,6 +50,7 @@ function iniciarHistorico({ token }) {
 
     const meta = document.createElement('div')
     meta.className = 'historico-meta'
+    meta.appendChild(chip(nomeRefeicao(r.refeicao)))
     meta.appendChild(chip(`${r.bloco_titulo} · ${hora(r.horario_inicio)} – ${hora(r.horario_fim)}`))
     meta.appendChild(chip(r.check_in ? 'Entrada registrada' : 'Sem entrada', r.check_in ? 'ok' : ''))
     if (r.via_encaixe) meta.appendChild(chip('Encaixe'))

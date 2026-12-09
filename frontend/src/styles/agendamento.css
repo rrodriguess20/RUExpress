@@ -384,3 +384,36 @@ body {
     max-width: 100%;
   }
 }
+/* Refeicoes (turnos): abas para escolher merenda da manha, almoco ou merenda da tarde */
+.meal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.meal-tab {
+  padding: 8px 14px;
+  border: 1px solid #d8dccf;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.meal-tab:hover {
+  border-color: var(--green-medium);
+}
+
+.meal-tab.selected {
+  border-color: var(--green-dark);
+  background: var(--green-dark);
+  color: var(--white);
+}
+
+.message.info {
+  color: var(--green-dark);
+  background: #eef2e4;
+}

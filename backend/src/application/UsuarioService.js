@@ -99,22 +99,24 @@ class UsuarioService {
   }
 
   /** PUT: troca nome, email e tipo (obrigatorios); `senha` so e alterada se for enviada */
-  async substituir(id, body) {
+  async substituir(id, body, { solicitanteId } = {}) {
     const idValido = validarId(id);
     const campos = await normalizar(body);
     for (const c of ['nome', 'email', 'tipo']) {
       if (campos[c] === undefined) throw new RequisicaoInvalidaError(`${c} e obrigatorio no PUT (use PATCH para edicao parcial)`);
     }
+    await this._protegerCozinha(idValido, campos.tipo, solicitanteId);
     return this._gravar(idValido, campos);
   }
 
   /** PATCH: so o que vier */
-  async atualizar(id, body) {
+  async atualizar(id, body, { solicitanteId } = {}) {
     const idValido = validarId(id);
     const campos = await normalizar(body);
     if (!CAMPOS.some((c) => body[c] !== undefined)) {
       throw new RequisicaoInvalidaError(`Informe ao menos um campo para alterar: ${CAMPOS.join(', ')}`);
     }
+    await this._protegerCozinha(idValido, campos.tipo, solicitanteId);
     return this._gravar(idValido, campos);
   }
 
@@ -137,6 +139,21 @@ class UsuarioService {
       await this.repo.remover(idValido);
     } catch (err) { throw this._traduzirErro(err); }
     return usuario;
+  }
+
+  /**
+   * Impede que o sistema fique sem administrador: a cozinha logada nao muda o proprio
+   * perfil, e a ultima conta COZINHA nao pode ser rebaixada.
+   */
+  async _protegerCozinha(id, novoTipo, solicitanteId) {
+    if (novoTipo === undefined || novoTipo === 'COZINHA') return;
+    if (solicitanteId !== undefined && id === solicitanteId) {
+      throw new ConflitoError('Voce nao pode alterar o perfil do proprio usuario.');
+    }
+    const atual = await this.repo.buscarPorId(id);
+    if (atual && atual.tipo === 'COZINHA' && (await this.repo.contarTipo('COZINHA')) <= 1) {
+      throw new ConflitoError('Esta e a ultima conta COZINHA e nao pode mudar de perfil. Crie outra conta COZINHA antes.');
+    }
   }
 
   async _gravar(id, campos) {

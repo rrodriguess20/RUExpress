@@ -5,6 +5,7 @@ const { CardapioRepository } = require('../../infrastructure/repositories/Cardap
 const { ReservaRepository } = require('../../infrastructure/repositories/ReservaRepository');
 const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
 const { janelaDoBloco } = require('../../domain/janelaReserva');
+const { validarRefeicao, REFEICAO_PADRAO } = require('../../domain/refeicoes');
 
 const blocoRepository = new BlocoRepository();
 const cardapioRepository = new CardapioRepository();
@@ -30,7 +31,8 @@ class BlocoController {
   async configurar(req, res, next) {
     try {
       const { titulo, horarioInicio, horarioFim, capacidadeMaxima } = req.body;
-      const bloco = await blocoRepository.criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima });
+      const refeicao = req.body.refeicao === undefined ? REFEICAO_PADRAO : validarRefeicao(req.body.refeicao);
+      const bloco = await blocoRepository.criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima, refeicao });
       res.status(201).json({ status: 'OK', mensagem: 'Bloco de horario criado.', bloco });
     } catch (err) { next(err); }
   }

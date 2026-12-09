@@ -2,7 +2,7 @@ import '../style.css'
 import '../styles/painel.css'
 import '../styles/passe.css'
 import jsQR from 'jsqr'
-import { api, clearSession } from '../services/api.js'
+import { api, clearSession, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, logout } from '../services/sessao.js'
 
 const PERFIS = { COZINHA: 'Cozinha', PORTARIA: 'Portaria' }
@@ -177,6 +177,7 @@ function iniciarPainel(sessao) {
     if (reserva) {
       const linhas = [
         ['Aluno', reserva.aluno.nome],
+        ['Refeição', nomeRefeicao(reserva.refeicao)],
         ['Bloco', `${reserva.bloco.titulo} (${reserva.bloco.horarioInicio.slice(0, 5)} - ${reserva.bloco.horarioFim.slice(0, 5)})`],
         ['Dia', formatarData(reserva.dataServico)],
         ['Código', reserva.codigo]

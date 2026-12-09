@@ -6,12 +6,24 @@ const { ControleFluxoRepository } = require('../../infrastructure/repositories/C
 const { BlocoRepository } = require('../../infrastructure/repositories/BlocoRepository');
 const { CardapioRepository } = require('../../infrastructure/repositories/CardapioRepository');
 const { gerarQrCodeDataUrl } = require('../../infrastructure/qrcode/gerarQrCode');
+const { UsuarioRepository } = require('../../infrastructure/repositories/UsuarioRepository');
+const { transacao } = require('../../infrastructure/db/pool');
 const { dataLocalISO, estadoEntrada, agoraLocalSQL } = require('../../domain/janelaReserva');
+const { RequisicaoInvalidaError, ConflitoError } = require('../../domain/erros/AppErros');
+const { nomeRefeicao } = require('../../domain/refeicoes');
 
 const reservaRepository = new ReservaRepository();
 const controleFluxoRepository = new ControleFluxoRepository();
 const blocoRepository = new BlocoRepository();
 const cardapioRepository = new CardapioRepository();
+const usuarioRepository = new UsuarioRepository();
+
+/** Aceita inteiro positivo (number ou texto de digitos); qualquer outra coisa e 400 */
+function idInteiro(valor, campo) {
+  const n = typeof valor === 'string' && /^\d+$/.test(valor.trim()) ? Number(valor) : valor;
+  if (!Number.isSafeInteger(n) || n <= 0) throw new RequisicaoInvalidaError(`${campo} deve ser um inteiro positivo`);
+  return n;
+}
 
 /** Mensagem exibida na portaria para cada motivo de validacao */
 const MENSAGENS = {
@@ -36,6 +48,7 @@ async function paraPortaria(reserva) {
     qrCode: await gerarQrCodeDataUrl(reserva.codigo_qr),
     status: reserva.status,
     dataServico: reserva.data_servico,
+    refeicao: reserva.refeicao,
     tipoRefeicao: reserva.tipo_refeicao,
     viaEncaixe: reserva.via_encaixe,
     aluno: { nome: reserva.aluno_nome },
@@ -110,25 +123,49 @@ class ValidacaoController {
     } catch (err) { next(err); }
   }
 
-  /** RF019 - conceder encaixe (reserva avulsa, ja aproveitando vaga de bloco encerrado) */
+  /**
+   * RF019 - conceder encaixe (reserva avulsa, ja aproveitando vaga de bloco encerrado).
+   * Mesmas regras da reserva: so para ALUNO, so no dia de hoje (a entrada e registrada
+   * na hora), no maximo uma reserva ativa por dia (RF006) e sem passar da capacidade.
+   */
   async conceder(req, res, next) {
     try {
-      const { data, usuarioId, blocoId, tipoRefeicao } = req.body;
+      const { data, tipoRefeicao } = req.body;
+      const usuarioId = idInteiro(req.body.usuarioId, 'usuarioId');
+      const blocoId = idInteiro(req.body.blocoId, 'blocoId');
       const validadoPor = req.usuario.id; // cozinha logada que concede o encaixe
+
+      if (data !== dataLocalISO()) {
+        throw new RequisicaoInvalidaError('Encaixe so pode ser concedido para hoje (a entrada e registrada na hora).');
+      }
+      const aluno = await usuarioRepository.buscarPorId(usuarioId);
+      if (!aluno) return res.status(404).json({ status: 'ERRO', mensagem: 'usuarioId informado nao existe.' });
+      if (aluno.tipo !== 'ALUNO') throw new RequisicaoInvalidaError('Encaixe so pode ser concedido a usuarios do tipo ALUNO.');
+
       const cardapio = await cardapioRepository.buscarPorData(data);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
 
       const bloco = await blocoRepository.buscarPorId(blocoId);
       if (!bloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Bloco nao encontrado.' });
+      if (!bloco.ativo) return res.status(409).json({ status: 'ERRO', mensagem: 'Este bloco de horario esta desativado.' });
 
-      const ocupadas = await reservaRepository.contarOcupacao(bloco.id, cardapio.id);
-      if (ocupadas >= bloco.capacidade_maxima) return res.status(409).json({ status: 'ERRO', mensagem: 'Bloco nao tem vagas sobrando.' });
+      const reserva = await transacao(async (q) => {
+        await reservaRepository.travarUsuario(usuarioId, q);
+        await reservaRepository.travarBloco(bloco.id, q);
+        if (await reservaRepository.buscarAtivaDoUsuarioNoDia(usuarioId, cardapio.id, bloco.refeicao, q)) {
+          throw new ConflitoError(`Este aluno ja possui uma reserva ativa para ${nomeRefeicao(bloco.refeicao)} hoje.`);
+        }
+        const ocupadas = await reservaRepository.contarOcupacao(bloco.id, cardapio.id, q);
+        if (ocupadas >= bloco.capacidade_maxima) throw new ConflitoError('Bloco nao tem vagas sobrando.');
 
-      const reserva = await reservaRepository.criar({
-        usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(), viaEncaixe: true,
+        const criada = await reservaRepository.criar({
+          usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(), viaEncaixe: true,
+          refeicao: bloco.refeicao,
+        }, q);
+        await controleFluxoRepository.confirmarCheckIn(criada.id, validadoPor, q);
+        await reservaRepository.marcarUtilizada(criada.id, q);
+        return { ...criada, status: 'UTILIZADA' };
       });
-      await controleFluxoRepository.confirmarCheckIn(reserva.id, validadoPor);
-      await reservaRepository.marcarUtilizada(reserva.id);
 
       res.status(201).json({
         status: 'OK',
@@ -137,6 +174,7 @@ class ValidacaoController {
       });
     } catch (err) {
       if (err.code === '23503') return res.status(404).json({ status: 'ERRO', mensagem: 'usuarioId informado nao existe.' });
+      if (err.code === '23505') return next(new ConflitoError('Este aluno ja possui uma reserva ativa para esta refeicao hoje.'));
       next(err);
     }
   }

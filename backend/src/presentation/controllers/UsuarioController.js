@@ -37,14 +37,14 @@ class UsuarioController {
 
   async substituir(req, res, next) {
     try {
-      const usuario = await service.substituir(req.params.id, req.body ?? {});
+      const usuario = await service.substituir(req.params.id, req.body ?? {}, { solicitanteId: req.usuario.id });
       res.json({ status: 'OK', mensagem: 'Usuario substituido.', usuario });
     } catch (err) { next(err); }
   }
 
   async atualizar(req, res, next) {
     try {
-      const usuario = await service.atualizar(req.params.id, req.body ?? {});
+      const usuario = await service.atualizar(req.params.id, req.body ?? {}, { solicitanteId: req.usuario.id });
       res.json({ status: 'OK', mensagem: 'Usuario atualizado.', usuario });
     } catch (err) { next(err); }
   }

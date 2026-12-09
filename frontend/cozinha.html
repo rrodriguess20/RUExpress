@@ -93,6 +93,10 @@
           <div class="indicador"><span>Entradas validadas</span><strong id="ind-validados">–</strong></div>
           <div class="indicador"><span>Encaixes</span><strong id="ind-encaixes">–</strong></div>
         </div>
+        <table class="tabela-refeicoes">
+          <thead><tr><th>Refeição</th><th>Reservado</th><th>Validadas</th><th>Encaixes</th></tr></thead>
+          <tbody id="ind-por-refeicao"></tbody>
+        </table>
       </section>
 
       <!-- RF020: editar o cardápio -->
@@ -125,6 +129,13 @@
         </div>
         <form id="grade-form" class="config-form">
           <div class="grid-campos">
+            <label>Refeição
+              <select id="grade-refeicao">
+                <option value="MERENDA_MANHA">Merenda da manhã</option>
+                <option value="ALMOCO" selected>Almoço</option>
+                <option value="MERENDA_TARDE">Merenda da tarde</option>
+              </select>
+            </label>
             <label>Abertura <input id="grade-abertura" type="time" required value="11:00" /></label>
             <label>Duração (min) <input id="grade-duracao" type="number" min="5" max="480" step="5" required value="30" /></label>
             <label>Quantidade de blocos <input id="grade-quantidade" type="number" min="1" max="50" required value="10" /></label>
