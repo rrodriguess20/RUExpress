@@ -5,6 +5,7 @@ import '../styles/passe.css'
 import { api, clearSession, toApiDate, REFEICOES, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, logout } from '../services/sessao.js'
 import { criarCardapioSemanal } from './cozinha-cardapio.js'
+import { criarVisualizadorCardapio } from '../components/visualizadorCardapio.js'
 
 const ATUALIZACAO_MS = 10000
 
@@ -76,7 +77,10 @@ function iniciarCozinha({ token, usuario }) {
     if (nome === 'ocupacao') carregarOcupacao()
     if (nome === 'encaixes') carregarEncaixe()
     if (nome === 'indicadores') carregarIndicadores()
-    if (nome === 'cardapio') cardapioSemanal.carregar(dia.value)
+    if (nome === 'cardapio') {
+      consulta.carregar()
+      cardapioSemanal.carregar(dia.value)
+    }
     if (nome === 'blocos') carregarBlocos()
     if (nome === 'zerar') ocultar(el('zerar-mensagem'))
   }
@@ -263,7 +267,19 @@ function iniciarCozinha({ token, usuario }) {
   }
 
   // ---------- RF020: cardápio da semana (módulo próprio) ----------
-  const cardapioSemanal = criarCardapioSemanal({ chamar, mensagem, ocultar })
+  const consulta = criarVisualizadorCardapio({
+    raiz: el('cardapio-consulta'),
+    perfil: 'cozinha',
+    buscar: chamar,
+    // Editar: leva o dia para a grade de cadastro da semana
+    aoEditar: (data) => {
+      dia.value = data
+      diaExtenso.textContent = formatarDia(data)
+      cardapioSemanal.carregar(data)
+      el('semana-titulo').scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  })
+  const cardapioSemanal = criarCardapioSemanal({ chamar, mensagem, ocultar, aoSalvar: () => consulta.carregar() })
 
   // ---------- RF021: blocos e vagas ----------
   function atualizarPrevia() {

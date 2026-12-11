@@ -30,10 +30,16 @@ class CardapioController {
     } catch (err) { next(err); }
   }
 
-  /** READ lista: GET /cardapios?de=&ate=&pagina=&limite=&ordem= */
+  /** READ lista: GET /cardapios?dataInicio=&dataFim= (periodo, max. 31 dias) ou ?de=&ate=&pagina=&limite=&ordem= (antigo) */
   async listar(req, res, next) {
     try {
-      // Sem usuario = rota do aluno: so as refeicoes ativas. A cozinha ve tudo, inclusive o historico.
+      // Consulta por periodo (dataInicio/dataFim, ou nada = semana atual): so refeicoes ativas
+      const legado = ['de', 'ate', 'pagina', 'limite', 'ordem', 'tipoRefeicao'].some((c) => req.query[c] !== undefined);
+      const porPeriodo = req.query.dataInicio !== undefined || req.query.dataFim !== undefined;
+      // Sem nenhum filtro, a rota do aluno traz a semana atual; a da cozinha mantem a lista completa de antes
+      if (!legado && (porPeriodo || req.usuario?.tipo !== 'COZINHA')) return res.json({ status: 'OK', ...(await service.obterPeriodo(req.query)) });
+
+      // Formato antigo (de/ate/paginacao). Sem usuario = rota do aluno: so as refeicoes ativas.
       const resultado = await service.listar(req.query, { somenteAtivas: req.usuario?.tipo !== 'COZINHA' });
       res.json({ status: 'OK', ...resultado });
     } catch (err) { next(err); }

@@ -14,6 +14,9 @@ const CAMPOS_OPCIONAIS = ['pratoPrincipal', 'acompanhamento', 'bebida', 'opcaoVe
 /** Dias da grade semanal: segunda a sabado */
 const DIAS_DA_SEMANA = 6;
 const MAX_ITENS_LOTE = 60;
+/** Maior intervalo aceito na consulta por periodo (dias, contando as duas pontas) */
+const MAX_DIAS_CONSULTA = 31;
+const DIAS_EXTENSO = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
 const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const LIMITE_PADRAO = 30;
@@ -120,6 +123,17 @@ function somarDias(data, n) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Hoje (fuso do servidor) como YYYY-MM-DD */
+function hojeLocal() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+/** Dia da semana por extenso de uma data YYYY-MM-DD */
+function diaDaSemana(data) {
+  return DIAS_EXTENSO[new Date(`${data}T00:00:00Z`).getUTCDay()];
+}
+
 /** Segunda-feira da semana da data */
 function segundaDaSemana(data) {
   const diaSemana = new Date(`${data}T00:00:00Z`).getUTCDay(); // 0 = domingo
@@ -153,6 +167,52 @@ class CardapioService {
       : cardapios.find((c) => c.tipo_refeicao === REFEICAO_PADRAO) || cardapios[0];
     if (!cardapio) throw new NaoEncontradoError('Nao ha cardapio cadastrado para esta data.');
     return { cardapio, cardapios };
+  }
+
+  /**
+   * Consulta por intervalo (aluno e cozinha): so refeicoes ativas, com todos os campos.
+   * Sem datas, devolve a semana atual (segunda a sabado). Maximo de 31 dias.
+   * `refeicoesAtivas` permite montar as linhas da grade mesmo nos dias sem cadastro.
+   */
+  async obterPeriodo({ dataInicio, dataFim } = {}) {
+    const semData = (v) => v === undefined || v === '';
+    if (semData(dataInicio) !== semData(dataFim)) {
+      throw new RequisicaoInvalidaError('Informe dataInicio e dataFim juntos (ou nenhum, para a semana atual)');
+    }
+    let inicio;
+    let fim;
+    if (semData(dataInicio)) {
+      inicio = segundaDaSemana(hojeLocal());
+      fim = somarDias(inicio, DIAS_DA_SEMANA - 1);
+    } else {
+      inicio = validarData(dataInicio, 'dataInicio');
+      fim = validarData(dataFim, 'dataFim');
+    }
+    if (inicio > fim) throw new RequisicaoInvalidaError('dataInicio nao pode ser depois de dataFim');
+    const dias = Math.round((new Date(`${fim}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000) + 1;
+    if (dias > MAX_DIAS_CONSULTA) throw new RequisicaoInvalidaError(`O periodo pode ter no maximo ${MAX_DIAS_CONSULTA} dias`);
+
+    const configuracao = await this.configuracao.obter();
+    const ativas = configuracao.refeicoes.filter((r) => r.ativo);
+    const titulos = Object.fromEntries(ativas.map((r) => [r.tipo_refeicao, r.titulo]));
+    const mapa = Object.fromEntries(configuracao.refeicoes.map(
+      (r) => [r.tipo_refeicao, { ativo: r.ativo, aceitaVegetariano: r.aceita_vegetariano }]
+    ));
+
+    const cardapios = (await this.repo.listarPorPeriodo(inicio, fim))
+      .filter((c) => titulos[c.tipo_refeicao])
+      .map((c) => ({
+        ...this._paraAluno(c, mapa),
+        dia_semana: diaDaSemana(c.data),
+        titulo_refeicao: titulos[c.tipo_refeicao],
+      }));
+    return {
+      dataInicio: inicio,
+      dataFim: fim,
+      refeicoesAtivas: ativas.map((r) => ({ tipo_refeicao: r.tipo_refeicao, titulo_refeicao: r.titulo, ordem: r.ordem })),
+      total: cardapios.length,
+      cardapios,
+    };
   }
 
   /** Esconde a opcao vegetariana quando a cozinha a desabilitou na configuracao */
