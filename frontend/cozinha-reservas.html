@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Reservas da cozinha - RU Express" />
+    <title>RU Express | Reservas</title>
+  </head>
+
+  <body>
+    <header class="panel-header">
+      <div class="panel-brand">
+        <img src="/images/logo.jpeg" alt="RU Express" />
+        <div>
+          <p class="panel-label">RU Express</p>
+          <h1>Reservas</h1>
+        </div>
+      </div>
+
+      <div class="panel-user">
+        <div>
+          <strong id="user-name"></strong>
+          <span>Cozinha</span>
+        </div>
+        <a class="ghost-button link-button" href="/cozinha.html">Cozinha</a>
+        <button type="button" class="ghost-button" id="logout-button">Sair</button>
+      </div>
+    </header>
+
+    <main class="panel-main">
+      <section class="panel-card">
+        <div class="card-header">
+          <h2>Filtros</h2>
+          <p>Escolha o que quer ver. Deixe em branco para ver tudo.</p>
+        </div>
+
+        <form id="filtros" class="filtros-grid">
+          <label>Dia inicial <input id="f-de" type="date" /></label>
+          <label>Dia final <input id="f-ate" type="date" /></label>
+
+          <label>Status
+            <select id="f-status">
+              <option value="">Todos</option>
+              <option value="CONFIRMADA">Confirmadas</option>
+              <option value="CANCELADA">Canceladas</option>
+              <option value="EXPIRADA">Expiradas</option>
+              <option value="UTILIZADA">Utilizadas</option>
+            </select>
+          </label>
+
+          <label>Refeição
+            <select id="f-refeicao">
+              <option value="">Todas</option>
+              <option value="MERENDA_MANHA">Merenda da manhã</option>
+              <option value="ALMOCO">Almoço</option>
+              <option value="MERENDA_TARDE">Merenda da tarde</option>
+            </select>
+          </label>
+
+          <label>Bloco
+            <select id="f-bloco">
+              <option value="">Todos os blocos</option>
+            </select>
+          </label>
+
+          <div class="filtro-aluno">
+            <label for="f-busca-aluno">Aluno (nome ou e-mail)</label>
+            <div class="button-row">
+              <input id="f-busca-aluno" type="search" autocomplete="off" />
+              <button type="button" class="ghost-button" id="f-buscar-aluno">Buscar</button>
+            </div>
+            <select id="f-aluno" aria-label="Aluno encontrado">
+              <option value="">Todos os alunos</option>
+            </select>
+          </div>
+
+          <div class="button-row filtros-acoes">
+            <button type="submit" class="primary-button">Filtrar</button>
+            <button type="button" class="ghost-button" id="f-limpar">Limpar</button>
+          </div>
+        </form>
+        <p id="f-mensagem" class="cozinha-mensagem" role="alert" hidden></p>
+      </section>
+
+      <section class="panel-card">
+        <div class="card-header">
+          <h2>Resultados</h2>
+          <p id="resumo" aria-live="polite"></p>
+        </div>
+
+        <div class="tabela-wrapper">
+          <table class="tabela-reservas">
+            <thead>
+              <tr>
+                <th scope="col">Dia</th>
+                <th scope="col">Aluno</th>
+                <th scope="col">Refeição</th>
+                <th scope="col">Bloco</th>
+                <th scope="col">Status</th>
+                <th scope="col">Entrada</th>
+                <th scope="col">Código</th>
+              </tr>
+            </thead>
+            <tbody id="reservas-corpo"></tbody>
+          </table>
+        </div>
+
+        <nav class="paginacao" aria-label="Paginação">
+          <button type="button" class="ghost-button" id="pag-anterior">Anterior</button>
+          <span id="pag-info"></span>
+          <button type="button" class="ghost-button" id="pag-proxima">Próxima</button>
+        </nav>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/cozinha-reservas.js"></script>
+  </body>
+</html>

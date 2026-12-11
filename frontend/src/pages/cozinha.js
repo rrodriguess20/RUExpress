@@ -2,7 +2,8 @@ import '../style.css'
 import '../styles/painel.css'
 import '../styles/cozinha.css'
 import '../styles/passe.css'
-import { api, getSession, clearSession, toApiDate } from '../services/api.js'
+import { api, clearSession, toApiDate, REFEICOES, nomeRefeicao } from '../services/api.js'
+import { exigirSessao, logout } from '../services/sessao.js'
 
 const ATUALIZACAO_MS = 10000
 
@@ -13,17 +14,14 @@ function iniciarCozinha({ token, usuario }) {
 
   el('user-name').textContent = usuario.nome
 
-  el('logout-button').addEventListener('click', () => {
-    clearSession()
-    window.location.href = '/index.html'
-  })
+  el('logout-button').addEventListener('click', logout)
 
   /** Chamada à API; se a sessão expirou, volta para o login */
   async function chamar(caminho, opcoes = {}) {
     const resposta = await api(caminho, { token, ...opcoes })
     if (resposta.status === 401) {
       clearSession()
-      window.location.href = '/index.html'
+      window.location.replace('/index.html')
     }
     return resposta
   }
@@ -106,7 +104,7 @@ function iniciarCozinha({ token, usuario }) {
         <span></span><span></span>
       </div>
     `
-    cartao.querySelector('.bloco-topo strong').textContent = `${hora(bloco.horario_inicio)} – ${hora(bloco.horario_fim)} · ${bloco.titulo}`
+    cartao.querySelector('.bloco-topo strong').textContent = `${nomeRefeicao(bloco.refeicao)} · ${hora(bloco.horario_inicio)} – ${hora(bloco.horario_fim)} · ${bloco.titulo}`
     cartao.querySelector('.chip').textContent = chip.texto
     const [ocupadasEl, restantesEl] = cartao.querySelectorAll('.bloco-meta span')
     ocupadasEl.textContent = `${ocupadas} de ${cap} ocupadas`
@@ -168,7 +166,7 @@ function iniciarCozinha({ token, usuario }) {
       for (const b of grade.data.blocos) {
         const opcao = document.createElement('option')
         opcao.value = b.id
-        opcao.textContent = `${hora(b.horario_inicio)} – ${hora(b.horario_fim)} (${Math.max(b.vagas_restantes, 0)} vagas)`
+        opcao.textContent = `${nomeRefeicao(b.refeicao)} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)} (${Math.max(b.vagas_restantes, 0)} vagas)`
         select.appendChild(opcao)
       }
     }
@@ -247,6 +245,20 @@ function iniciarCozinha({ token, usuario }) {
     el('ind-reservado').textContent = ok ? data.totalReservado : '–'
     el('ind-validados').textContent = ok ? data.totalConfirmadoEntrada : '–'
     el('ind-encaixes').textContent = ok ? data.totalEncaixes : '–'
+    const porRefeicao = el('ind-por-refeicao')
+    porRefeicao.innerHTML = ''
+    if (!ok || !data.porRefeicao) return
+    for (const r of REFEICOES) {
+      const n = data.porRefeicao[r.id] || { totalReservado: 0, totalConfirmadoEntrada: 0, totalEncaixes: 0 }
+      const linha = document.createElement('tr')
+      for (const valor of [r.nome, n.totalReservado, n.totalConfirmadoEntrada, n.totalEncaixes]) {
+        const celula = document.createElement('td')
+        celula.textContent = valor
+        linha.appendChild(celula)
+      }
+      linha.dataset.refeicao = r.id
+      porRefeicao.appendChild(linha)
+    }
   }
 
   // ---------- RF020: cardápio ----------
@@ -274,13 +286,21 @@ function iniciarCozinha({ token, usuario }) {
       else corpo[campo] = valor || null
     }
 
+    const botaoSalvar = event.submitter || event.target.querySelector('button[type="submit"]')
+    botaoSalvar.disabled = true
+    botaoSalvar.textContent = 'Salvando...'
+
     const resposta = cardapioId
       ? await chamar(`/cozinha/cardapios/${cardapioId}`, { method: 'PATCH', body: corpo })
       : await chamar('/cozinha/cardapios', { method: 'POST', body: corpo })
 
+    botaoSalvar.disabled = false
+    botaoSalvar.textContent = 'Salvar cardápio'
+
     if (resposta.ok) {
+      // Recarrega antes de mostrar a confirmacao: carregarCardapio esconde a mensagem
+      await carregarCardapio()
       mensagem(el('cardapio-mensagem'), 'success', 'Cardápio salvo.')
-      carregarCardapio()
     } else {
       mensagem(el('cardapio-mensagem'), 'error', resposta.data.mensagem || 'Não foi possível salvar o cardápio.')
     }
@@ -302,6 +322,12 @@ function iniciarCozinha({ token, usuario }) {
   }
 
   ;['grade-abertura', 'grade-duracao', 'grade-quantidade'].forEach((id) => el(id).addEventListener('input', atualizarPrevia))
+  // Sugere um horario de abertura tipico para cada refeicao (a cozinha pode mudar)
+  const ABERTURA_SUGERIDA = { MERENDA_MANHA: '09:00', ALMOCO: '11:00', MERENDA_TARDE: '15:00' }
+  el('grade-refeicao').addEventListener('change', (event) => {
+    el('grade-abertura').value = ABERTURA_SUGERIDA[event.target.value] || el('grade-abertura').value
+    atualizarPrevia()
+  })
 
   async function carregarBlocos() {
     ocultar(el('grade-mensagem'))
@@ -323,7 +349,7 @@ function iniciarCozinha({ token, usuario }) {
           <button type="button" class="ghost-button">Desativar</button>
         </div>
       `
-      cartao.querySelector('strong').textContent = `${b.titulo} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)}`
+      cartao.querySelector('strong').textContent = `${nomeRefeicao(b.refeicao)} · ${b.titulo} · ${hora(b.horario_inicio)} – ${hora(b.horario_fim)}`
       const input = cartao.querySelector('input')
       input.value = b.capacidade_maxima
       const [salvar, desativar] = cartao.querySelectorAll('button')
@@ -347,14 +373,16 @@ function iniciarCozinha({ token, usuario }) {
       duracaoMinutos: Number(el('grade-duracao').value),
       quantidade: Number(el('grade-quantidade').value),
       capacidadeMaxima: Number(el('grade-capacidade').value),
+      refeicao: el('grade-refeicao').value,
       substituirGrade: true
     }
-    const confirmar = window.confirm('Gerar esta grade? Os blocos ativos atuais serão desativados e substituídos.')
+    const nomeGrade = nomeRefeicao(corpo.refeicao)
+    const confirmar = window.confirm(`Gerar a grade de ${nomeGrade}? Os blocos ativos de ${nomeGrade} serão desativados e substituídos (as outras refeições não mudam).`)
     if (!confirmar) return
 
     const { ok, data } = await chamar('/cozinha/blocos-horario/gerar', { method: 'POST', body: corpo })
     if (ok) {
-      mensagem(el('grade-mensagem'), 'success', `Grade gerada com ${data.blocos.length} blocos.`)
+      mensagem(el('grade-mensagem'), 'success', `Grade de ${nomeGrade} gerada com ${data.blocos.length} blocos.`)
       carregarBlocos()
     } else {
       mensagem(el('grade-mensagem'), 'error', data.mensagem || 'Não foi possível gerar a grade.')
@@ -372,16 +400,163 @@ function iniciarCozinha({ token, usuario }) {
     if (ok) carregarOcupacao()
   })
 
+  // ---------- Criacao de usuarios: um e em lote (.txt) ----------
+  const SENHA_PADRAO = 'ru123456'
+
+  el('usuario-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const senha = el('usuario-senha').value.trim() || SENHA_PADRAO
+    const botao = event.submitter || event.target.querySelector('button[type="submit"]')
+    botao.disabled = true
+
+    const { ok, data } = await chamar('/cozinha/usuarios', {
+      method: 'POST',
+      body: {
+        nome: el('usuario-nome').value.trim(),
+        email: el('usuario-email').value.trim().toLowerCase(),
+        senha,
+        tipo: el('usuario-tipo').value
+      }
+    })
+    botao.disabled = false
+
+    if (ok) {
+      mensagem(el('usuario-mensagem'), 'success', `Usuário criado: ${data.usuario ? data.usuario.email : ''}`)
+      el('usuario-form').reset()
+    } else {
+      mensagem(el('usuario-mensagem'), 'error', data.mensagem || 'Não foi possível criar o usuário.')
+    }
+  })
+
+  /** Lista uma linha de resultado (texto montado com textContent) */
+  function linhaResultado(texto, classe = '') {
+    const li = document.createElement('li')
+    li.className = classe
+    li.textContent = texto
+    return li
+  }
+
+  el('importacao-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const arquivo = el('importacao-arquivo').files[0]
+    if (!arquivo) {
+      mensagem(el('importacao-mensagem'), 'error', 'Escolha um arquivo .txt.')
+      return
+    }
+
+    const botao = event.submitter || event.target.querySelector('button[type="submit"]')
+    botao.disabled = true
+    const conteudo = await arquivo.text()
+    const { ok, data } = await chamar('/cozinha/usuarios/importar', {
+      method: 'POST',
+      body: { conteudo, tipo: el('importacao-tipo').value }
+    })
+    botao.disabled = false
+
+    const resultado = el('importacao-resultado')
+    const criados = el('importacao-criados')
+    const erros = el('importacao-erros')
+    criados.innerHTML = ''
+    erros.innerHTML = ''
+
+    if (!ok) {
+      mensagem(el('importacao-mensagem'), 'error', data.mensagem || 'Não foi possível importar o arquivo.')
+      resultado.hidden = true
+      return
+    }
+
+    mensagem(el('importacao-mensagem'), 'success', data.mensagem)
+    el('importacao-resumo').textContent = `Resultado: ${data.criados.length} criado(s) de ${data.total} item(ns).`
+    for (const u of data.criados) criados.appendChild(linhaResultado(`${u.email} (${u.nome})`))
+    el('importacao-erros-titulo').hidden = data.erros.length === 0
+    for (const e of data.erros) erros.appendChild(linhaResultado(`Item ${e.item} · ${e.texto} · ${e.motivo}`, 'erro'))
+    if (data.senhaPadraoAplicada > 0) {
+      erros.appendChild(linhaResultado(`${data.senhaPadraoAplicada} usuário(s) receberam a senha padrão ${SENHA_PADRAO}.`, 'aviso'))
+      el('importacao-erros-titulo').hidden = false
+    }
+    resultado.hidden = false
+  })
+
+  // ---------- Troca de senha de uma conta ----------
+  const PERFIS = { ALUNO: 'Aluno', PORTARIA: 'Portaria', COZINHA: 'Cozinha' }
+  const listaSenha = el('senha-usuarios')
+  let usuarioDaSenha = null
+
+  function escolherUsuarioDaSenha(usuario) {
+    usuarioDaSenha = usuario
+    el('senha-escolhido').textContent = usuario ? `Conta selecionada: ${usuario.email}` : ''
+    el('senha-botao').disabled = !usuario
+  }
+
+  async function buscarUsuariosDaSenha() {
+    const busca = el('senha-busca').value.trim()
+    if (!busca) return
+    escolherUsuarioDaSenha(null)
+    listaSenha.innerHTML = ''
+    const { ok, data } = await chamar(`/cozinha/usuarios?busca=${encodeURIComponent(busca)}&limite=10`)
+    if (!ok) return mensagem(el('senha-mensagem'), 'error', data.mensagem || 'Não foi possível buscar usuários.')
+    ocultar(el('senha-mensagem'))
+    listaSenha.innerHTML = ''
+    if (data.usuarios.length === 0) {
+      const li = linhaResultado('Nenhum usuário encontrado.', 'help-text')
+      listaSenha.appendChild(li)
+    }
+    for (const usuario of data.usuarios) {
+      const li = document.createElement('li')
+      const botao = document.createElement('button')
+      botao.type = 'button'
+      botao.innerHTML = '<strong></strong><br /><small></small>'
+      botao.querySelector('strong').textContent = `${usuario.nome} · ${PERFIS[usuario.tipo] || usuario.tipo}`
+      botao.querySelector('small').textContent = usuario.email
+      botao.addEventListener('click', () => {
+        listaSenha.querySelectorAll('button').forEach((b) => b.classList.remove('escolhido'))
+        botao.classList.add('escolhido')
+        ocultar(el('senha-mensagem'))
+        escolherUsuarioDaSenha(usuario)
+      })
+      li.appendChild(botao)
+      listaSenha.appendChild(li)
+    }
+  }
+
+  el('senha-buscar').addEventListener('click', buscarUsuariosDaSenha)
+  el('senha-busca').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      buscarUsuariosDaSenha()
+    }
+  })
+
+  el('senha-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    if (!usuarioDaSenha) return
+    const aviso = el('senha-mensagem')
+    const senha = el('senha-nova').value
+    if (senha !== el('senha-confirma').value) return mensagem(aviso, 'error', 'As duas senhas não são iguais.')
+    if (senha === SENHA_PADRAO) return mensagem(aviso, 'error', 'Escolha uma senha diferente da senha padrão.')
+
+    el('senha-botao').disabled = true
+    const { ok, data } = await chamar(`/cozinha/usuarios/${usuarioDaSenha.id}`, { method: 'PATCH', body: { senha } })
+    if (!ok) {
+      el('senha-botao').disabled = false
+      return mensagem(aviso, 'error', data.mensagem || 'Não foi possível trocar a senha.')
+    }
+    const email = usuarioDaSenha.email
+    el('senha-form').reset()
+    listaSenha.innerHTML = ''
+    escolherUsuarioDaSenha(null)
+    mensagem(aviso, 'success', `Senha trocada: ${email}`)
+  })
+
   mostrarAba('ocupacao')
 }
 
 // Inicialização: só a cozinha usa este painel
-const sessao = getSession()
+async function iniciar() {
+  const sessao = await exigirSessao(['COZINHA'])
+  if (!sessao) return
 
-if (!sessao) {
-  window.location.href = '/index.html'
-} else if (sessao.usuario.tipo !== 'COZINHA') {
-  window.location.href = sessao.usuario.tipo === 'ALUNO' ? '/home.html' : '/painel.html'
-} else {
   iniciarCozinha(sessao)
 }
+
+iniciar()

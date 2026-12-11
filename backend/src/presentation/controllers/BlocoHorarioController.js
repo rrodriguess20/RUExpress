@@ -7,7 +7,7 @@ const service = new BlocoHorarioService();
 /** Controller do CRUD de blocos de horario: so traduz HTTP <-> service. */
 class BlocoHorarioController {
   constructor() {
-    for (const m of ['listar', 'obterPorId', 'criar', 'substituir', 'atualizar', 'excluir']) {
+    for (const m of ['listar', 'obterPorId', 'criar', 'gerarGrade', 'substituir', 'atualizar', 'excluir']) {
       this[m] = this[m].bind(this);
     }
   }
@@ -24,6 +24,14 @@ class BlocoHorarioController {
     try {
       const bloco = await service.criar(req.body ?? {});
       res.status(201).json({ status: 'OK', mensagem: 'Bloco de horario criado.', bloco });
+    } catch (err) { next(err); }
+  }
+
+  /** RF021 - gera a grade do dia (abertura, duracao, quantidade e vagas) */
+  async gerarGrade(req, res, next) {
+    try {
+      const blocos = await service.gerarGrade(req.body ?? {});
+      res.status(201).json({ status: 'OK', mensagem: 'Grade de blocos gerada.', blocos });
     } catch (err) { next(err); }
   }
 

@@ -70,3 +70,79 @@
   text-align: center;
   padding: 16px 0;
 }
+
+
+/* ---------- Reagendar e cancelar ---------- */
+.reserva-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.reserva-acoes button {
+  padding: 10px 16px;
+  border: 1px solid var(--green-dark);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--green-dark);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.reserva-acoes button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reserva-acoes .perigo {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.reserva-mensagem {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.reserva-mensagem.sucesso {
+  background: #f1f5e6;
+  color: var(--green-dark);
+}
+
+.reserva-mensagem.erro {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+.reagendar-lista {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.reagendar-opcao {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-dark);
+  text-align: left;
+  cursor: pointer;
+}
+
+.reagendar-opcao:hover:not(:disabled) {
+  border-color: var(--green-medium);
+  background: #f1f5e6;
+}
+
+.reagendar-opcao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reserva-acoes[hidden] {
+  display: none;
+}

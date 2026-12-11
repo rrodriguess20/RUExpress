@@ -1,7 +1,8 @@
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
-import { api, getSession } from '../services/api.js'
+import { api, clearSession, nomeRefeicao } from '../services/api.js'
+import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 const TAMANHO_PAGINA = 10
 
@@ -35,7 +36,13 @@ function iniciarHistorico({ token }) {
     const data = document.createElement('strong')
     data.textContent = formatarData(r.data_servico)
     topo.appendChild(data)
-    topo.appendChild(chip(r.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada', r.status === 'CANCELADA' ? 'cancelada' : 'ok'))
+    const situacao = {
+      CONFIRMADA: ['Confirmada', 'ok'],
+      UTILIZADA: ['Utilizada', 'ok'],
+      CANCELADA: ['Cancelada', 'cancelada'],
+      EXPIRADA: ['Expirada', 'cancelada'],
+    }[r.status] || [r.status, '']
+    topo.appendChild(chip(situacao[0], situacao[1]))
 
     const prato = document.createElement('p')
     prato.className = 'historico-prato'
@@ -43,6 +50,7 @@ function iniciarHistorico({ token }) {
 
     const meta = document.createElement('div')
     meta.className = 'historico-meta'
+    meta.appendChild(chip(nomeRefeicao(r.refeicao)))
     meta.appendChild(chip(`${r.bloco_titulo} · ${hora(r.horario_inicio)} – ${hora(r.horario_fim)}`))
     meta.appendChild(chip(r.check_in ? 'Entrada registrada' : 'Sem entrada', r.check_in ? 'ok' : ''))
     if (r.via_encaixe) meta.appendChild(chip('Encaixe'))
@@ -56,7 +64,8 @@ function iniciarHistorico({ token }) {
     const { ok, status, data } = await api(`/aluno/reservas/historico?pagina=${pagina}&limite=${TAMANHO_PAGINA}`, { token })
 
     if (status === 401) {
-      window.location.href = '/index.html'
+      clearSession()
+      window.location.replace('/index.html')
       return
     }
 
@@ -93,10 +102,12 @@ function iniciarHistorico({ token }) {
   carregarPagina()
 }
 
-const sessao = getSession()
+async function iniciar() {
+  const sessao = await exigirSessao(['ALUNO'])
+  if (!sessao) return
 
-if (!sessao) {
-  window.location.href = '/index.html'
-} else {
+  ligarBotoesSair()
   iniciarHistorico(sessao)
 }
+
+iniciar()

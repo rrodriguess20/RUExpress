@@ -1,0 +1,133 @@
+/* =========================
+   RU EXPRESS - RESERVAS (PAINEL DA COZINHA)
+   ========================= */
+
+.filtros-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.filtros-grid label {
+  display: grid;
+  gap: 6px;
+  font-weight: bold;
+  color: var(--green-dark);
+}
+
+.filtros-grid input,
+.filtros-grid select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-dark);
+  font: inherit;
+}
+
+.filtros-grid > * {
+  min-width: 0;
+}
+
+.filtros-grid select,
+.filtros-grid input[type="date"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.filtro-aluno {
+  display: grid;
+  gap: 6px;
+  grid-column: span 2;
+}
+
+.filtro-aluno label {
+  font-weight: bold;
+  color: var(--green-dark);
+}
+
+.filtro-aluno .button-row input {
+  flex: 1 1 200px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.filtros-acoes {
+  grid-column: 1 / -1;
+}
+
+.cozinha-mensagem {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+.tabela-wrapper {
+  overflow-x: auto;
+}
+
+.tabela-reservas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.tabela-reservas th,
+.tabela-reservas td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabela-reservas th {
+  color: var(--green-dark);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.chip-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.chip-status.confirmada {
+  background: #e3ecd0;
+  color: var(--green-dark);
+}
+
+.chip-status.expirada {
+  background: #ececec;
+  color: #555;
+}
+
+.chip-status.cancelada {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.paginacao button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .filtro-aluno {
+    grid-column: 1 / -1;
+  }
+}

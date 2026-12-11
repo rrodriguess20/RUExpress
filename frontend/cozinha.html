@@ -23,6 +23,8 @@
           <span>Cozinha</span>
         </div>
         <a class="ghost-button link-button" href="/painel.html">Portaria</a>
+        <a class="ghost-button link-button" href="/cozinha-reservas.html">Reservas</a>
+        <a class="ghost-button link-button" href="/dashboard.html">Dashboard</a>
         <button type="button" class="ghost-button" id="logout-button">Sair</button>
       </div>
     </header>
@@ -43,6 +45,7 @@
         <button type="button" class="tab" data-tab="indicadores" role="tab" aria-selected="false">Indicadores</button>
         <button type="button" class="tab" data-tab="cardapio" role="tab" aria-selected="false">Cardápio</button>
         <button type="button" class="tab" data-tab="blocos" role="tab" aria-selected="false">Blocos</button>
+        <button type="button" class="tab" data-tab="usuarios" role="tab" aria-selected="false">Usuários</button>
         <button type="button" class="tab" data-tab="zerar" role="tab" aria-selected="false">Zerar dia</button>
       </nav>
 
@@ -90,6 +93,10 @@
           <div class="indicador"><span>Entradas validadas</span><strong id="ind-validados">–</strong></div>
           <div class="indicador"><span>Encaixes</span><strong id="ind-encaixes">–</strong></div>
         </div>
+        <table class="tabela-refeicoes">
+          <thead><tr><th>Refeição</th><th>Reservado</th><th>Validadas</th><th>Encaixes</th></tr></thead>
+          <tbody id="ind-por-refeicao"></tbody>
+        </table>
       </section>
 
       <!-- RF020: editar o cardápio -->
@@ -122,6 +129,13 @@
         </div>
         <form id="grade-form" class="config-form">
           <div class="grid-campos">
+            <label>Refeição
+              <select id="grade-refeicao">
+                <option value="MERENDA_MANHA">Merenda da manhã</option>
+                <option value="ALMOCO" selected>Almoço</option>
+                <option value="MERENDA_TARDE">Merenda da tarde</option>
+              </select>
+            </label>
             <label>Abertura <input id="grade-abertura" type="time" required value="11:00" /></label>
             <label>Duração (min) <input id="grade-duracao" type="number" min="5" max="480" step="5" required value="30" /></label>
             <label>Quantidade de blocos <input id="grade-quantidade" type="number" min="1" max="50" required value="10" /></label>
@@ -134,6 +148,75 @@
 
         <h3 class="subtitulo">Blocos ativos</h3>
         <div id="blocos-ativos" class="bloco-lista"></div>
+      </section>
+
+      <!-- Criacao de usuarios: um por vez ou em lote por arquivo .txt -->
+      <section class="panel-card" data-section="usuarios" hidden>
+        <div class="card-header">
+          <h2>Criar usuários</h2>
+          <p>Somente a cozinha cria contas. Escolha um usuário ou importe vários de um arquivo .txt.</p>
+        </div>
+
+        <h3 class="subtitulo">Um usuário</h3>
+        <form id="usuario-form" class="config-form">
+          <label for="usuario-nome">Nome</label>
+          <input id="usuario-nome" type="text" maxlength="255" required />
+          <label for="usuario-email">E-mail</label>
+          <input id="usuario-email" type="email" maxlength="255" required />
+          <label for="usuario-senha">Senha <small class="ajuda">(vazio = ru123456)</small></label>
+          <input id="usuario-senha" type="text" maxlength="72" placeholder="ru123456" />
+          <label for="usuario-tipo">Perfil</label>
+          <select id="usuario-tipo">
+            <option value="ALUNO">Aluno</option>
+            <option value="PORTARIA">Portaria</option>
+            <option value="COZINHA">Cozinha</option>
+          </select>
+          <button type="submit" class="primary-button">Criar usuário</button>
+          <p id="usuario-mensagem" class="message hidden"></p>
+        </form>
+
+        <h3 class="subtitulo">Vários usuários (arquivo .txt)</h3>
+        <p class="ajuda">Formato: cada usuário é um item, separado por <strong>;</strong> ou quebra de linha. E-mail e senha ficam separados por <strong> - </strong>. Sem senha, o sistema usa <strong>ru123456</strong>.</p>
+        <pre class="formato-exemplo">teste@aluno.ifce.edu.br - ru123456; teste2@aluno.ifce.edu.br - ru123456;
+teste3@aluno.ifce.edu.br; teste4@aluno.ifce.edu.br;</pre>
+
+        <form id="importacao-form" class="config-form">
+          <label for="importacao-arquivo">Arquivo (.txt)</label>
+          <input id="importacao-arquivo" type="file" accept=".txt,text/plain" required />
+          <label for="importacao-tipo">Perfil dos usuários</label>
+          <select id="importacao-tipo">
+            <option value="ALUNO">Aluno</option>
+            <option value="PORTARIA">Portaria</option>
+            <option value="COZINHA">Cozinha</option>
+          </select>
+          <button type="submit" class="primary-button">Importar arquivo</button>
+          <p id="importacao-mensagem" class="message hidden"></p>
+        </form>
+
+        <div id="importacao-resultado" class="importacao-resultado" hidden>
+          <h3 class="subtitulo" id="importacao-resumo"></h3>
+          <ul id="importacao-criados" class="lista-simples"></ul>
+          <h3 class="subtitulo" id="importacao-erros-titulo" hidden>Não criados</h3>
+          <ul id="importacao-erros" class="lista-simples"></ul>
+        </div>
+
+        <h3 class="subtitulo">Trocar senha</h3>
+        <p class="ajuda">Busque a conta pelo nome ou e-mail, escolha na lista e digite a senha nova.</p>
+        <form id="senha-form" class="config-form">
+          <label for="senha-busca">Usuário</label>
+          <div class="button-row">
+            <input id="senha-busca" type="search" placeholder="Nome ou e-mail" autocomplete="off" />
+            <button type="button" class="ghost-button" id="senha-buscar">Buscar</button>
+          </div>
+          <ul id="senha-usuarios" class="lista-simples"></ul>
+          <p id="senha-escolhido" class="help-text"></p>
+          <label for="senha-nova">Senha nova <small class="ajuda">(6 a 72 caracteres)</small></label>
+          <input id="senha-nova" type="password" minlength="6" maxlength="72" autocomplete="new-password" required />
+          <label for="senha-confirma">Repita a senha nova</label>
+          <input id="senha-confirma" type="password" minlength="6" maxlength="72" autocomplete="new-password" required />
+          <button type="submit" class="primary-button" id="senha-botao" disabled>Trocar senha</button>
+          <p id="senha-mensagem" class="message hidden"></p>
+        </form>
       </section>
 
       <!-- RF022: zerar o dia -->

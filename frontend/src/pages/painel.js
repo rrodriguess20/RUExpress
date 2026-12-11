@@ -2,7 +2,8 @@ import '../style.css'
 import '../styles/painel.css'
 import '../styles/passe.css'
 import jsQR from 'jsqr'
-import { api, getSession, clearSession } from '../services/api.js'
+import { api, clearSession, nomeRefeicao } from '../services/api.js'
+import { exigirSessao, logout } from '../services/sessao.js'
 
 const PERFIS = { COZINHA: 'Cozinha', PORTARIA: 'Portaria' }
 
@@ -32,16 +33,13 @@ function iniciarPainel(sessao) {
   function tratarNaoAutorizado(status) {
     if (status === 401) {
       clearSession()
-      window.location.href = '/index.html'
+      window.location.replace('/index.html')
       return true
     }
     return false
   }
 
-  el('logout-button').addEventListener('click', () => {
-    clearSession()
-    window.location.href = '/index.html'
-  })
+  el('logout-button').addEventListener('click', logout)
 
   // ---------- Abas: câmera x digitação ----------
   const tabs = {
@@ -179,6 +177,7 @@ function iniciarPainel(sessao) {
     if (reserva) {
       const linhas = [
         ['Aluno', reserva.aluno.nome],
+        ['Refeição', nomeRefeicao(reserva.refeicao)],
         ['Bloco', `${reserva.bloco.titulo} (${reserva.bloco.horarioInicio.slice(0, 5)} - ${reserva.bloco.horarioFim.slice(0, 5)})`],
         ['Dia', formatarData(reserva.dataServico)],
         ['Código', reserva.codigo]
@@ -334,11 +333,11 @@ function iniciarPainel(sessao) {
 }
 
 // Inicialização: só portaria e cozinha usam o painel; aluno volta para a Home e visitante para o login
-const sessao = getSession()
-if (!sessao) {
-  window.location.href = '/index.html'
-} else if (sessao.usuario.tipo === 'ALUNO') {
-  window.location.href = '/home.html'
-} else {
+async function iniciar() {
+  const sessao = await exigirSessao(['PORTARIA', 'COZINHA'])
+  if (!sessao) return
+
   iniciarPainel(sessao)
 }
+
+iniciar()

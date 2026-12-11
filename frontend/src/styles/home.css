@@ -352,10 +352,6 @@ body {
     padding-left: 32px;
   }
 
-  .actions-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .meal-card {
     padding: 34px;
   }
@@ -396,4 +392,24 @@ body {
   .actions-grid {
     max-width: 800px;
   }
+}
+/* Refeicoes do dia: um cartao por refeicao (merenda da manha, almoco, merenda da tarde) */
+.refeicoes-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 800px;
+}
+
+.refeicoes-carregando {
+  color: var(--text-muted);
+}
+
+.meal-card-livre .primary-button {
+  margin-top: 8px;
+}
+
+.meal-section > .reserva-mensagem {
+  max-width: 800px;
+  margin-top: 16px;
 }

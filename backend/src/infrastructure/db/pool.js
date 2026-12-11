@@ -29,10 +29,30 @@ async function query(texto, parametros) {
   return pool.query(texto, parametros);
 }
 
+/**
+ * Executa `fn` dentro de uma transacao (BEGIN/COMMIT, ROLLBACK em erro).
+ * `fn` recebe uma funcao `q(texto, parametros)` que usa a MESMA conexao: e com ela
+ * que os SELECT ... FOR UPDATE seguram o bloqueio ate o fim da transacao.
+ */
+async function transacao(fn) {
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+    const resultado = await fn((texto, parametros) => cliente.query(texto, parametros));
+    await cliente.query('COMMIT');
+    return resultado;
+  } catch (err) {
+    await cliente.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    cliente.release();
+  }
+}
+
 /** Verifica se a conexao com o banco esta de pe (usado no /health). */
 async function testarConexao() {
   const resultado = await pool.query('SELECT NOW() AS agora');
   return resultado.rows[0].agora;
 }
 
-module.exports = { pool, query, testarConexao };
+module.exports = { pool, query, transacao, testarConexao };

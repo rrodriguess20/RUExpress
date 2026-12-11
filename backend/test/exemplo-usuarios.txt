@@ -1,0 +1,2 @@
+teste@aluno.ifce.edu.br - ru123456; teste2@aluno.ifce.edu.br - ru123456;
+teste3@aluno.ifce.edu.br; teste4@aluno.ifce.edu.br;

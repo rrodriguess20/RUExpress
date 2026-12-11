@@ -1,15 +1,18 @@
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
-import { api, getSession, toApiDate } from '../services/api.js'
+import { api, clearSession, toApiDate } from '../services/api.js'
+import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
-const sessao = getSession()
+async function iniciar() {
+  const sessao = await exigirSessao(['ALUNO'])
+  if (!sessao) return
 
-if (!sessao) {
-  window.location.href = '/index.html'
-} else {
+  ligarBotoesSair()
   mostrarCardapio(sessao)
 }
+
+iniciar()
 
 function mostrarCardapio({ token }) {
   const hoje = new Date()
@@ -36,7 +39,8 @@ function mostrarCardapio({ token }) {
     const { ok, status, data } = await api(`/aluno/cardapio?data=${toApiDate(hoje)}`, { token })
 
     if (status === 401) {
-      window.location.href = '/index.html'
+      clearSession()
+      window.location.replace('/index.html')
       return
     }
 

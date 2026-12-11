@@ -17,6 +17,7 @@ async function autenticar(req, res, next) {
     if (partes.length !== 2 || partes[0].toLowerCase() !== 'bearer') {
       throw new NaoAutorizadoError('Header Authorization deve estar no formato: Bearer <token>.');
     }
+    req.token = partes[1];
     req.usuario = await auth.autenticarToken(partes[1]);
     next();
   } catch (err) { next(err); }

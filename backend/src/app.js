@@ -2,6 +2,7 @@
 
 const express = require('express');
 const cors = require('cors');
+const { rateLimit } = require('express-rate-limit');
 
 const { config } = require('./config');
 
@@ -12,6 +13,8 @@ const { UsuarioController } = require('./presentation/controllers/UsuarioControl
 const { ReservaController } = require('./presentation/controllers/ReservaController');
 const { ValidacaoController } = require('./presentation/controllers/ValidacaoController');
 const { AuthController } = require('./presentation/controllers/AuthController');
+const { ConfiguracaoController } = require('./presentation/controllers/ConfiguracaoController');
+const { DashboardController } = require('./presentation/controllers/DashboardController');
 const { errorHandler, notFound } = require('./presentation/middlewares/errorHandler');
 const { buildRoutes } = require('./presentation/routes');
 const { testarConexao } = require('./infrastructure/db/pool');
@@ -27,8 +30,20 @@ const { testarConexao } = require('./infrastructure/db/pool');
  */
 function createApp() {
   const app = express();
-  app.use(cors({ origin: config.corsOrigin }));
-  app.use(express.json());
+  const origens = config.corsOrigin === '*' ? '*' : config.corsOrigin.split(',').map((o) => o.trim());
+  app.use(cors({ origin: origens }));
+  app.use(express.json({ limit: '1mb' }));
+
+  // Limita tentativas de login e de cadastro por IP (protecao contra forca bruta e cadastro em massa)
+  const limiteAuth = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { status: 'ERRO', mensagem: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' },
+  });
+  app.use('/api/auth/login', limiteAuth);
+  app.use('/api/auth/registrar', limiteAuth);
 
   const cardapioController = new CardapioController();
   const blocoController = new BlocoController();
@@ -37,6 +52,8 @@ function createApp() {
   const reservaController = new ReservaController();
   const validacaoController = new ValidacaoController();
   const authController = new AuthController();
+  const configuracaoController = new ConfiguracaoController();
+  const dashboardController = new DashboardController();
 
   app.use('/api', buildRoutes({
     cardapioController,
@@ -46,6 +63,8 @@ function createApp() {
     reservaController,
     validacaoController,
     authController,
+    configuracaoController,
+    dashboardController,
   }));
 
   app.get('/health', (req, res) => res.json({ status: 'OK', mensagem: 'Servidor no ar.' }));

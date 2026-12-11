@@ -6,9 +6,9 @@ const {
 } = require('../domain/erros/AppErros');
 
 /** Campos de texto do cardapio e o tamanho maximo aceito em cada um */
-const LIMITES = { descricao: 1000, pratoPrincipal: 255, acompanhamento: 255, bebida: 255 };
+const LIMITES = { descricao: 1000, pratoPrincipal: 255, acompanhamento: 255, bebida: 255, opcaoVegetariana: 255 };
 const CAMPOS_TEXTO = Object.keys(LIMITES);
-const CAMPOS_OPCIONAIS = ['pratoPrincipal', 'acompanhamento', 'bebida'];
+const CAMPOS_OPCIONAIS = ['pratoPrincipal', 'acompanhamento', 'bebida', 'opcaoVegetariana'];
 
 const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const LIMITE_PADRAO = 30;
@@ -73,11 +73,12 @@ function temTexto(campos) {
 }
 
 /** Texto de resumo montado a partir dos campos estruturados (quando descricao nao e enviada na criacao) */
-function comporDescricao({ pratoPrincipal, acompanhamento, bebida }) {
+function comporDescricao({ pratoPrincipal, acompanhamento, bebida, opcaoVegetariana }) {
   return [
     pratoPrincipal && `Prato principal: ${pratoPrincipal}`,
     acompanhamento && `Acompanhamento: ${acompanhamento}`,
     bebida && `Bebida: ${bebida}`,
+    opcaoVegetariana && `Opcao vegetariana: ${opcaoVegetariana}`,
   ].filter(Boolean).join('. ');
 }
 
@@ -168,6 +169,7 @@ class CardapioService {
       pratoPrincipal: campos.pratoPrincipal ?? null,
       acompanhamento: campos.acompanhamento ?? null,
       bebida: campos.bebida ?? null,
+      opcaoVegetariana: campos.opcaoVegetariana ?? null,
     }, data);
     return atualizado;
   }

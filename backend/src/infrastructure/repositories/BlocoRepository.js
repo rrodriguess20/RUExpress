@@ -4,20 +4,23 @@ const { query } = require('../db/pool');
 
 class BlocoRepository {
   /** RF021 (reinterpretado) - cria um bloco de horario (template reutilizavel por dia) */
-  async criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima, ativo = true }) {
+  async criar({ titulo, horarioInicio, horarioFim, capacidadeMaxima, ativo = true, refeicao = 'ALMOCO' }) {
     const r = await query(
-      `INSERT INTO blocos_horario (titulo, horario_inicio, horario_fim, capacidade_maxima, ativo)
-       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [titulo, horarioInicio, horarioFim, capacidadeMaxima, ativo]
+      `INSERT INTO blocos_horario (titulo, horario_inicio, horario_fim, capacidade_maxima, ativo, refeicao)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [titulo, horarioInicio, horarioFim, capacidadeMaxima, ativo, refeicao]
     );
     return r.rows[0];
   }
 
-  /** CRUD - lista todos os blocos (ativos e inativos), com filtro opcional por `ativo` */
-  async listar({ ativo } = {}) {
-    const r = ativo === undefined
-      ? await query('SELECT * FROM blocos_horario ORDER BY horario_inicio, id')
-      : await query('SELECT * FROM blocos_horario WHERE ativo = $1 ORDER BY horario_inicio, id', [ativo]);
+  /** CRUD - lista todos os blocos (ativos e inativos), com filtros opcionais por `ativo` e `refeicao` */
+  async listar({ ativo, refeicao } = {}) {
+    const condicoes = [];
+    const params = [];
+    if (ativo !== undefined) { params.push(ativo); condicoes.push(`ativo = $${params.length}`); }
+    if (refeicao !== undefined) { params.push(refeicao); condicoes.push(`refeicao = $${params.length}`); }
+    const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
+    const r = await query(`SELECT * FROM blocos_horario ${where} ORDER BY horario_inicio, id`, params);
     return r.rows;
   }
 
@@ -25,7 +28,7 @@ class BlocoRepository {
   async atualizar(id, mudancas) {
     const colunas = {
       titulo: 'titulo', horarioInicio: 'horario_inicio', horarioFim: 'horario_fim',
-      capacidadeMaxima: 'capacidade_maxima', ativo: 'ativo',
+      capacidadeMaxima: 'capacidade_maxima', ativo: 'ativo', refeicao: 'refeicao',
     };
     const sets = [];
     const params = [];
@@ -38,6 +41,31 @@ class BlocoRepository {
     params.push(id);
     const r = await query(`UPDATE blocos_horario SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`, params);
     return r.rows[0] || null;
+  }
+
+  /**
+   * RF021 - cria a grade inteira numa unica instrucao SQL (atomica).
+   * Com `substituir`, desativa os blocos ativos DA MESMA REFEICAO antes de criar os novos
+   * (gerar a grade da merenda nao mexe na grade do almoco).
+   */
+  async gerarGrade({ abertura, duracao, quantidade, capacidade, substituir, refeicao, prefixoTitulo }) {
+    const r = await query(
+      `WITH desativados AS (
+         UPDATE blocos_horario SET ativo = false
+          WHERE ativo = true AND refeicao = $6 AND $5::boolean RETURNING id
+       )
+       INSERT INTO blocos_horario (titulo, horario_inicio, horario_fim, capacidade_maxima, ativo, refeicao)
+       SELECT $7 || ' ' || (i + 1),
+              ($1::time + make_interval(mins => i * $2::int)),
+              ($1::time + make_interval(mins => (i + 1) * $2::int)),
+              $3::int,
+              true,
+              $6
+         FROM generate_series(0, $4::int - 1) AS i
+       RETURNING *`,
+      [abertura, duracao, capacidade, quantidade, substituir, refeicao, prefixoTitulo]
+    );
+    return r.rows;
   }
 
   /** Quantas reservas (de qualquer dia/status) apontam para o bloco */
@@ -64,7 +92,7 @@ class BlocoRepository {
   async listarComOcupacao(cardapioId) {
     const r = await query(
       `SELECT b.*,
-              COUNT(res.id) FILTER (WHERE res.status = 'CONFIRMADA') AS vagas_ocupadas
+              COUNT(res.id) FILTER (WHERE res.status IN ('CONFIRMADA', 'UTILIZADA')) AS vagas_ocupadas
          FROM blocos_horario b
          LEFT JOIN reservas res ON res.bloco_id = b.id AND res.cardapio_id = $1
         WHERE b.ativo = true

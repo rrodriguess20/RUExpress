@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -35,6 +36,11 @@
             <span class="nav-icon">○</span>
             <span>Perfil</span>
           </a>
+
+          <a href="/index.html" class="nav-item" data-logout>
+            <span class="nav-icon">⎋</span>
+            <span>Sair</span>
+          </a>
         </nav>
       </aside>
 
@@ -43,16 +49,14 @@
         <header class="home-header">
           <div>
             <p class="header-label">RU Express</p>
+
             <h1>
               Olá, <span id="student-name">Estudante</span>!
             </h1>
-            <p class="header-description">
-              Confira sua refeição de hoje.
-            </p>
-          </div>
 
-          <div class="profile-avatar" aria-hidden="true">
-            E
+            <p class="header-description">
+              Confira suas refeições de hoje.
+            </p>
           </div>
         </header>
 
@@ -60,14 +64,26 @@
           <div class="section-heading">
             <div>
               <p class="section-label">Hoje</p>
-              <h2>Sua refeição</h2>
+              <h2>Suas refeições</h2>
             </div>
 
             <span class="date" id="current-date"></span>
           </div>
 
-          <!-- ESTADO: SEM AGENDAMENTO -->
-          <article id="no-reservation" class="meal-card">
+          <!-- Uma linha por refeicao do dia (merenda da manha, almoco, merenda da tarde), montada em home.js -->
+          <div id="refeicoes-dia" class="refeicoes-dia" aria-live="polite">
+            <p class="refeicoes-carregando">Carregando suas refeições...</p>
+          </div>
+
+          <p
+            id="reserva-mensagem"
+            class="reserva-mensagem"
+            role="alert"
+            hidden
+          ></p>
+
+          <!-- ESTADO: NENHUM HORARIO HOJE (a cozinha ainda nao abriu horarios para nenhuma refeicao) -->
+          <article id="no-reservation" class="meal-card hidden">
             <div class="meal-card-content">
               <span class="meal-icon">🍽️</span>
 
@@ -76,11 +92,11 @@
                   Não agendado
                 </span>
 
-                <h3>Você ainda não agendou sua refeição.</h3>
+                <h3>Nenhum horário disponível para hoje.</h3>
 
                 <p>
-                  Escolha um horário disponível e garanta
-                  sua refeição no Restaurante Universitário.
+                  Escolha outro dia para agendar sua refeição
+                  no Restaurante Universitário.
                 </p>
               </div>
             </div>
@@ -95,41 +111,56 @@
             </button>
           </article>
 
-          <!-- ESTADO: COM AGENDAMENTO -->
-          <article
-            id="reservation"
-            class="meal-card reservation-card hidden"
-          >
-            <div class="meal-card-content">
-              <span class="meal-icon">✓</span>
+          <!-- MODELO: refeicao reservada -->
+          <template id="tpl-reservada">
+            <article class="meal-card reservation-card">
+              <div class="meal-card-content">
+                <span class="meal-icon">✓</span>
 
-              <div>
-                <span class="status-badge success">
-                  Refeição agendada
-                </span>
-
-                <h3>Sua refeição está confirmada!</h3>
-
-                <p>
-                  Refeição agendada para
-                  <strong id="reservation-time">
-                    11:30 - 12:00
-                  </strong>
-                </p>
+                <div>
+                  <span class="status-badge success">Agendada</span>
+                  <h3></h3>
+                  <p>
+                    Horário:
+                    <strong class="reserva-horario"></strong>
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              class="primary-button"
-              id="qr-button"
-            >
-              Acessar QR Code / Fazer Check-in
-              <span>→</span>
-            </button>
-          </article>
+              <button type="button" class="primary-button qr-button">
+                Acessar QR Code / Fazer Check-in
+                <span>→</span>
+              </button>
+
+              <div class="reserva-acoes">
+                <button type="button" class="ghost-button reagendar-botao">Reagendar</button>
+                <button type="button" class="ghost-button perigo cancelar-botao">Cancelar reserva</button>
+              </div>
+            </article>
+          </template>
+
+          <!-- MODELO: refeicao sem reserva -->
+          <template id="tpl-livre">
+            <article class="meal-card meal-card-livre">
+              <div class="meal-card-content">
+                <span class="meal-icon">🍽️</span>
+
+                <div>
+                  <span class="status-badge warning">Não agendado</span>
+                  <h3></h3>
+                  <p class="livre-texto"></p>
+                </div>
+              </div>
+
+              <button type="button" class="primary-button agendar-botao">
+                Agendar
+                <span>→</span>
+              </button>
+            </article>
+          </template>
         </section>
 
+        <!-- ACESSO RÁPIDO -->
         <section class="quick-actions">
           <h2>Acesso rápido</h2>
 
@@ -144,20 +175,12 @@
               </span>
             </a>
 
-            <a class="action-card" href="/historico.html">
-              <span class="action-icon">◷</span>
-
-              <span>
-                <strong>Histórico</strong>
-                <small>Veja suas refeições anteriores</small>
-              </span>
-            </a>
-
           </div>
         </section>
 
       </main>
 
+      <!-- NAVEGAÇÃO MOBILE -->
       <nav class="mobile-navigation">
         <a href="/home.html" class="mobile-nav-item active">
           <span>⌂</span>
@@ -172,6 +195,11 @@
         <a href="/perfil.html" class="mobile-nav-item">
           <span>○</span>
           <small>Perfil</small>
+        </a>
+
+        <a href="/index.html" class="mobile-nav-item" data-logout>
+          <span>⎋</span>
+          <small>Sair</small>
         </a>
       </nav>
 

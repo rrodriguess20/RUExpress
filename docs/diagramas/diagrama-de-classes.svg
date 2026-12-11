@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2010" height="1352" viewBox="0 0 2010 1352" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif">
+<defs>
+<marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#33413a" stroke-width="1.6"/></marker>
+<marker id="diamond" viewBox="0 0 20 12" refX="1" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 6 L10 1 L19 6 L10 11 Z" fill="#33413a"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#fbfcfa"/>
+<text x="1005.0" y="1292" text-anchor="middle" font-size="22" font-weight="700" fill="#2f5d3a">RU Express — Diagrama de Classes (modelo conceitual)</text>
+<text x="1005.0" y="1318" text-anchor="middle" font-size="14" fill="#5b6b60">Baseado no Documento de Requisitos v2.0 (RF001–RF034, Cap. 8)</text>
+<rect x="200" y="70" width="230" height="150" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M200 120 V76 a6 6 0 0 1 6 -6 H424 a6 6 0 0 1 6 6 V120 Z" fill="#e19823" stroke="#33413a" stroke-width="1.6"/>
+<text x="315.0" y="88" text-anchor="middle" font-size="12" fill="#ffffff">«enumeration»</text>
+<text x="315.0" y="108" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Perfil</text>
+<text x="212" y="144" font-size="13.5" fill="#1d2a22">ALUNO</text>
+<text x="212" y="164" font-size="13.5" fill="#1d2a22">PORTARIA</text>
+<text x="212" y="184" font-size="13.5" fill="#1d2a22">COZINHA</text>
+<text x="212" y="204" font-size="13.5" fill="#1d2a22">ADMINISTRADOR</text>
+<rect x="640" y="40" width="350" height="276" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M640 76 V46 a6 6 0 0 1 6 -6 H984 a6 6 0 0 1 6 6 V76 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="815.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Usuario</text>
+<text x="652" y="100" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="652" y="120" font-size="13.5" fill="#1d2a22">+nome: String</text>
+<text x="652" y="140" font-size="13.5" fill="#1d2a22">+identificador: String</text>
+<text x="652" y="160" font-size="13.5" fill="#1d2a22">+email: String</text>
+<text x="652" y="180" font-size="13.5" fill="#1d2a22">-senhaHash: String</text>
+<text x="652" y="200" font-size="13.5" fill="#1d2a22">+perfil: Perfil</text>
+<text x="652" y="220" font-size="13.5" fill="#1d2a22">+ativo: Boolean</text>
+<line x1="640" y1="236" x2="990" y2="236" stroke="#33413a" stroke-width="1.2"/>
+<text x="652" y="260" font-size="13.5" fill="#1d2a22">+autenticar(senha: String): Sessao</text>
+<text x="652" y="280" font-size="13.5" fill="#1d2a22">+sair(): void</text>
+<text x="652" y="300" font-size="13.5" fill="#1d2a22">+consultarHistorico(): List&lt;Reserva&gt;</text>
+<rect x="1320" y="40" width="350" height="196" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M1320 76 V46 a6 6 0 0 1 6 -6 H1664 a6 6 0 0 1 6 6 V76 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="1495.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Cardapio</text>
+<text x="1332" y="100" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="1332" y="120" font-size="13.5" fill="#1d2a22">+data: Date</text>
+<text x="1332" y="140" font-size="13.5" fill="#1d2a22">+itens: List&lt;String&gt;</text>
+<text x="1332" y="160" font-size="13.5" fill="#1d2a22">+opcaoVegetariana: String</text>
+<text x="1332" y="180" font-size="13.5" fill="#1d2a22">+atualizadoEm: DateTime</text>
+<line x1="1320" y1="196" x2="1670" y2="196" stroke="#33413a" stroke-width="1.2"/>
+<text x="1332" y="220" font-size="13.5" fill="#1d2a22">+editar(itens, opcaoVegetariana): void</text>
+<rect x="200" y="470" width="230" height="150" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M200 520 V476 a6 6 0 0 1 6 -6 H424 a6 6 0 0 1 6 6 V520 Z" fill="#e19823" stroke="#33413a" stroke-width="1.6"/>
+<text x="315.0" y="488" text-anchor="middle" font-size="12" fill="#ffffff">«enumeration»</text>
+<text x="315.0" y="508" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">EstadoReserva</text>
+<text x="212" y="544" font-size="13.5" fill="#1d2a22">ATIVA</text>
+<text x="212" y="564" font-size="13.5" fill="#1d2a22">CANCELADA</text>
+<text x="212" y="584" font-size="13.5" fill="#1d2a22">CONFIRMADA</text>
+<text x="212" y="604" font-size="13.5" fill="#1d2a22">FALTA</text>
+<rect x="640" y="440" width="350" height="276" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M640 476 V446 a6 6 0 0 1 6 -6 H984 a6 6 0 0 1 6 6 V476 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="815.0" y="464" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Reserva</text>
+<text x="652" y="500" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="652" y="520" font-size="13.5" fill="#1d2a22">+codigoUnico: String</text>
+<text x="652" y="540" font-size="13.5" fill="#1d2a22">+tipoRefeicao: String</text>
+<text x="652" y="560" font-size="13.5" fill="#1d2a22">+estado: EstadoReserva</text>
+<text x="652" y="580" font-size="13.5" fill="#1d2a22">+criadaEm: DateTime</text>
+<line x1="640" y1="596" x2="990" y2="596" stroke="#33413a" stroke-width="1.2"/>
+<text x="652" y="620" font-size="13.5" fill="#1d2a22">+trocarBloco(novo: BlocoHorario): void</text>
+<text x="652" y="640" font-size="13.5" fill="#1d2a22">+cancelar(): void</text>
+<text x="652" y="660" font-size="13.5" fill="#1d2a22">+validarJanela(agora: DateTime): Boolean</text>
+<text x="652" y="680" font-size="13.5" fill="#1d2a22">+confirmarEntrada(op: Usuario): Atendimento</text>
+<text x="652" y="700" font-size="13.5" fill="#1d2a22">+registrarFalta(): RegistroFalta</text>
+<rect x="1320" y="440" width="350" height="296" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M1320 476 V446 a6 6 0 0 1 6 -6 H1664 a6 6 0 0 1 6 6 V476 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="1495.0" y="464" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">BlocoHorario</text>
+<text x="1332" y="500" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="1332" y="520" font-size="13.5" fill="#1d2a22">+data: Date</text>
+<text x="1332" y="540" font-size="13.5" fill="#1d2a22">+inicio: DateTime</text>
+<text x="1332" y="560" font-size="13.5" fill="#1d2a22">+duracaoMinutos: int</text>
+<text x="1332" y="580" font-size="13.5" fill="#1d2a22">+capacidade: int</text>
+<text x="1332" y="600" font-size="13.5" fill="#1d2a22">+status: StatusBloco</text>
+<text x="1332" y="620" font-size="13.5" fill="#1d2a22">+ativo: Boolean</text>
+<line x1="1320" y1="636" x2="1670" y2="636" stroke="#33413a" stroke-width="1.2"/>
+<text x="1332" y="660" font-size="13.5" fill="#1d2a22">+vagasRestantes(): int</text>
+<text x="1332" y="680" font-size="13.5" fill="#1d2a22">+janelaEntrada(): Intervalo</text>
+<text x="1332" y="700" font-size="13.5" fill="#1d2a22">+estimarEspera(): int</text>
+<text x="1332" y="720" font-size="13.5" fill="#1d2a22">+saldoEncaixes(): int</text>
+<rect x="1760" y="500" width="210" height="130" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M1760 550 V506 a6 6 0 0 1 6 -6 H1964 a6 6 0 0 1 6 6 V550 Z" fill="#e19823" stroke="#33413a" stroke-width="1.6"/>
+<text x="1865.0" y="518" text-anchor="middle" font-size="12" fill="#ffffff">«enumeration»</text>
+<text x="1865.0" y="538" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">StatusBloco</text>
+<text x="1772" y="574" font-size="13.5" fill="#1d2a22">DISPONIVEL</text>
+<text x="1772" y="594" font-size="13.5" fill="#1d2a22">LOTADO</text>
+<text x="1772" y="614" font-size="13.5" fill="#1d2a22">ENCERRADO</text>
+<rect x="460" y="886" width="320" height="176" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M460 922 V892 a6 6 0 0 1 6 -6 H774 a6 6 0 0 1 6 6 V922 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="620.0" y="910" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Passe</text>
+<text x="472" y="946" font-size="13.5" fill="#1d2a22">+codigo: String</text>
+<text x="472" y="966" font-size="13.5" fill="#1d2a22">+qrCode: Imagem</text>
+<text x="472" y="986" font-size="13.5" fill="#1d2a22">+janelaInicio: DateTime</text>
+<text x="472" y="1006" font-size="13.5" fill="#1d2a22">+janelaFim: DateTime</text>
+<line x1="460" y1="1022" x2="780" y2="1022" stroke="#33413a" stroke-width="1.2"/>
+<text x="472" y="1046" font-size="13.5" fill="#1d2a22">+estaValido(agora: DateTime): Boolean</text>
+<rect x="60" y="886" width="320" height="136" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M60 922 V892 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V922 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="220.0" y="910" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Atendimento</text>
+<text x="72" y="946" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="72" y="966" font-size="13.5" fill="#1d2a22">+confirmadoEm: DateTime</text>
+<text x="72" y="986" font-size="13.5" fill="#1d2a22">+tipo: TipoAtendimento</text>
+<line x1="60" y1="1002" x2="380" y2="1002" stroke="#33413a" stroke-width="1.2"/>
+<rect x="880" y="886" width="300" height="116" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M880 922 V892 a6 6 0 0 1 6 -6 H1174 a6 6 0 0 1 6 6 V922 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="1030.0" y="910" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">RegistroFalta</text>
+<text x="892" y="946" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="892" y="966" font-size="13.5" fill="#1d2a22">+registradoEm: DateTime</text>
+<line x1="880" y1="982" x2="1180" y2="982" stroke="#33413a" stroke-width="1.2"/>
+<rect x="1320" y="886" width="350" height="156" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M1320 922 V892 a6 6 0 0 1 6 -6 H1664 a6 6 0 0 1 6 6 V922 Z" fill="#2f5d3a" stroke="#33413a" stroke-width="1.6"/>
+<text x="1495.0" y="910" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Encaixe</text>
+<text x="1332" y="946" font-size="13.5" fill="#1d2a22">+id: UUID</text>
+<text x="1332" y="966" font-size="13.5" fill="#1d2a22">+concedidoEm: DateTime</text>
+<text x="1332" y="986" font-size="13.5" fill="#1d2a22">+estado: String</text>
+<line x1="1320" y1="1002" x2="1670" y2="1002" stroke="#33413a" stroke-width="1.2"/>
+<text x="1332" y="1026" font-size="13.5" fill="#1d2a22">+conceder(op: Usuario): Atendimento</text>
+<rect x="100" y="1112" width="240" height="110" rx="6" fill="#ffffff" stroke="#33413a" stroke-width="1.6"/>
+<path d="M100 1162 V1118 a6 6 0 0 1 6 -6 H334 a6 6 0 0 1 6 6 V1162 Z" fill="#e19823" stroke="#33413a" stroke-width="1.6"/>
+<text x="220.0" y="1130" text-anchor="middle" font-size="12" fill="#ffffff">«enumeration»</text>
+<text x="220.0" y="1150" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">TipoAtendimento</text>
+<text x="112" y="1186" font-size="13.5" fill="#1d2a22">RESERVA</text>
+<text x="112" y="1206" font-size="13.5" fill="#1d2a22">ENCAIXE</text>
+<path d="M800 316 L800 440" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="808" y="334" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="808" y="432" font-size="13" text-anchor="start" fill="#5a4410">0..*</text>
+<text x="812" y="383.0" font-size="13" text-anchor="start" fill="#2f5d3a" font-style="italic" font-weight="600">solicita ▼</text>
+<path d="M640 286 L150 286 L150 886" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="632" y="278" font-size="13" text-anchor="end" fill="#5a4410">1</text>
+<text x="158" y="878" font-size="13" text-anchor="start" fill="#5a4410">0..*</text>
+<text x="158" y="776" font-size="13" text-anchor="start" fill="#2f5d3a" font-style="italic" font-weight="600">valida (portaria) ▼</text>
+<path d="M640 140 L430 140" fill="none" stroke="#33413a" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<path d="M990 120 L1320 120" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="998" y="112" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="1312" y="112" font-size="13" text-anchor="end" fill="#5a4410">0..*</text>
+<text x="1155.0" y="112" font-size="13" text-anchor="middle" fill="#2f5d3a" font-style="italic" font-weight="600">edita (cozinha) ►</text>
+<path d="M1320 510 L990 510" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1312" y="502" font-size="13" text-anchor="end" fill="#5a4410">1</text>
+<text x="998" y="502" font-size="13" text-anchor="start" fill="#5a4410">0..*</text>
+<text x="1155.0" y="532" font-size="13" text-anchor="middle" fill="#2f5d3a" font-style="italic" font-weight="600">◄ recebe</text>
+<path d="M1670 570 L1760 570" fill="none" stroke="#33413a" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<path d="M640 560 L430 560" fill="none" stroke="#33413a" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<path d="M700 716 L700 886" fill="none" stroke="#33413a" stroke-width="1.6" marker-start="url(#diamond)" marker-end="url(#arrow)"/>
+<text x="708" y="744" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="708" y="878" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="708" y="806.0" font-size="13" text-anchor="start" fill="#2f5d3a" font-style="italic" font-weight="600">emite ▼</text>
+<path d="M640 686 L300 686 L300 886" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="632" y="678" font-size="13" text-anchor="end" fill="#5a4410">1</text>
+<text x="308" y="878" font-size="13" text-anchor="start" fill="#5a4410">0..1</text>
+<text x="470" y="678" font-size="13" text-anchor="middle" fill="#2f5d3a" font-style="italic" font-weight="600">confirma</text>
+<path d="M930 716 L930 886" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="938" y="734" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="938" y="878" font-size="13" text-anchor="start" fill="#5a4410">0..1</text>
+<text x="938" y="806.0" font-size="13" text-anchor="start" fill="#2f5d3a" font-style="italic" font-weight="600">gera ▼</text>
+<path d="M1495 736 L1495 886" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1503" y="754" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="1503" y="878" font-size="13" text-anchor="start" fill="#5a4410">0..*</text>
+<text x="1503" y="816.0" font-size="13" text-anchor="start" fill="#2f5d3a" font-style="italic" font-weight="600">disponibiliza ▼</text>
+<path d="M1180 936 L1320 936" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1188" y="928" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="1312" y="928" font-size="13" text-anchor="end" fill="#5a4410">0..1</text>
+<text x="1250.0" y="958" font-size="13" text-anchor="middle" fill="#2f5d3a" font-style="italic" font-weight="600">origina ►</text>
+<path d="M1495 1042 L1495 1082 L340 1082 L340 1022" fill="none" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1503" y="1060" font-size="13" text-anchor="start" fill="#5a4410">1</text>
+<text x="348" y="1040" font-size="13" text-anchor="start" fill="#5a4410">0..1</text>
+<text x="1100" y="1074" font-size="13" text-anchor="middle" fill="#2f5d3a" font-style="italic" font-weight="600">◄ gera atendimento</text>
+<path d="M220 1022 L220 1112" fill="none" stroke="#33413a" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<rect x="1000" y="1122" width="660" height="134" rx="6" fill="#fdf6e3" stroke="#e19823" stroke-width="1.4"/>
+<text x="1016" y="1150" font-size="13.5" fill="#5a4410" font-weight="700">Regras do negócio refletidas no modelo:</text>
+<text x="1016" y="1172" font-size="13.5" fill="#5a4410">• Máx. 1 reserva ATIVA por aluno por dia de serviço (RF006)</text>
+<text x="1016" y="1194" font-size="13.5" fill="#5a4410">• Reservas confirmadas ≤ capacidade do bloco; criação/troca atômicas (RF005, RF031)</text>
+<text x="1016" y="1216" font-size="13.5" fill="#5a4410">• Janela de entrada: horário agendado ±5 min (RF030)</text>
+<text x="1016" y="1238" font-size="13.5" fill="#5a4410">• Uma falta origina no máximo um encaixe (RF018, RF019, RF029)</text>
+<rect x="480" y="1122" width="380" height="110" rx="6" fill="#f4f7f4" stroke="#9aa89e"/>
+<text x="496" y="1146" font-size="13.5" font-weight="700" fill="#1d2a22">Legenda</text>
+<path d="M496 1168 H566" stroke="#33413a" stroke-width="1.6" marker-end="url(#arrow)"/><text x="580" y="1172" font-size="13" fill="#1d2a22">associação navegável</text>
+<path d="M496 1192 H566" stroke="#33413a" stroke-width="1.6" marker-start="url(#diamond)" marker-end="url(#arrow)"/><text x="580" y="1196" font-size="13" fill="#1d2a22">composição</text>
+<path d="M496 1216 H566" stroke="#33413a" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#arrow)"/><text x="580" y="1220" font-size="13" fill="#1d2a22">dependência (uso de tipo)</text>
+</svg>

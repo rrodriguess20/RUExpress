@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Dashboard de indicadores - RU Express" />
+    <title>RU Express | Dashboard</title>
+  </head>
+
+  <body>
+    <header class="panel-header">
+      <div class="panel-brand">
+        <img src="/images/logo.jpeg" alt="RU Express" />
+        <div>
+          <p class="panel-label">RU Express</p>
+          <h1>Dashboard de indicadores</h1>
+        </div>
+      </div>
+
+      <div class="panel-user">
+        <div>
+          <strong id="user-name"></strong>
+          <span>Cozinha</span>
+        </div>
+        <a class="ghost-button link-button" href="/cozinha.html">Painel da cozinha</a>
+        <a class="ghost-button link-button" href="/cozinha-reservas.html">Reservas</a>
+        <a class="ghost-button link-button" href="/painel.html">Portaria</a>
+        <button type="button" class="ghost-button" id="logout-button">Sair</button>
+      </div>
+    </header>
+
+    <main class="panel-main dashboard-main">
+      <!-- Filtro de período -->
+      <section class="panel-card filtros">
+        <div class="filtros-rapidos" role="group" aria-label="Períodos rápidos">
+          <button type="button" class="filtro-rapido active" data-dias="1">Hoje</button>
+          <button type="button" class="filtro-rapido" data-dias="7">Últimos 7 dias</button>
+          <button type="button" class="filtro-rapido" data-dias="30">Últimos 30 dias</button>
+        </div>
+        <form id="filtro-form" class="filtro-personalizado">
+          <label>De <input id="data-inicio" type="date" required /></label>
+          <label>Até <input id="data-fim" type="date" required /></label>
+          <button type="submit" class="primary-button" id="atualizar">Atualizar</button>
+        </form>
+        <p class="help-text" id="periodo-texto" aria-live="polite"></p>
+      </section>
+
+      <p id="dashboard-mensagem" class="message hidden" role="alert"></p>
+
+      <div id="dashboard-carregando" class="estado-carregando" hidden>Carregando indicadores…</div>
+
+      <section id="dashboard-vazio" class="panel-card estado-vazio" hidden>
+        <h2>Nenhum registro no período</h2>
+        <p>Não há reservas nem cardápio cadastrados entre as datas escolhidas. Escolha outro período ou cadastre o cardápio do dia no painel da cozinha.</p>
+      </section>
+
+      <div id="dashboard-conteudo" hidden>
+        <!-- RF023: cards de KPI -->
+        <section class="kpis" aria-label="Indicadores do período">
+          <article class="kpi">
+            <span class="kpi-titulo">Alunos atendidos</span>
+            <strong id="kpi-atendidos">–</strong>
+            <small id="kpi-atendidos-detalhe"></small>
+          </article>
+          <article class="kpi">
+            <span class="kpi-titulo">Reservas × comparecimento</span>
+            <strong id="kpi-comparecimento">–</strong>
+            <small id="kpi-comparecimento-detalhe"></small>
+          </article>
+          <article class="kpi kpi-falta">
+            <span class="kpi-titulo">Faltas (no-show)</span>
+            <strong id="kpi-faltas">–</strong>
+            <small id="kpi-faltas-detalhe"></small>
+          </article>
+          <article class="kpi kpi-desperdicio" id="kpi-desperdicio-card">
+            <span class="kpi-titulo">Desperdício estimado</span>
+            <strong id="kpi-desperdicio">–</strong>
+            <small id="kpi-desperdicio-detalhe"></small>
+            <p id="kpi-desperdicio-alerta" class="alerta-critico" hidden></p>
+          </article>
+        </section>
+
+        <!-- Gráfico 1: evolução diária -->
+        <section class="panel-card">
+          <div class="card-header">
+            <h2>Evolução diária</h2>
+            <p>Reservas, refeições atendidas e desperdício estimado em cada dia com cardápio.</p>
+          </div>
+          <div id="grafico-diario" class="grafico"></div>
+        </section>
+
+        <div class="graficos-lado">
+          <!-- Gráfico 2: por bloco (RF017/RF018) -->
+          <section class="panel-card">
+            <div class="card-header">
+              <h2>Ocupação por bloco</h2>
+              <p>Reservas sobre a capacidade do período, divididas por situação.</p>
+            </div>
+            <div class="legenda" aria-hidden="true">
+              <span><i class="cor-atendido"></i>Atendidos</span>
+              <span><i class="cor-falta"></i>Faltas</span>
+              <span><i class="cor-pendente"></i>Pendentes</span>
+              <span><i class="cor-livre"></i>Vagas livres</span>
+            </div>
+            <div id="grafico-blocos" class="blocos-grafico"></div>
+          </section>
+
+          <!-- Gráfico 3: distribuição -->
+          <section class="panel-card">
+            <div class="card-header">
+              <h2>Distribuição das reservas</h2>
+              <p>Situação de todas as reservas do período.</p>
+            </div>
+            <div id="grafico-distribuicao" class="distribuicao"></div>
+          </section>
+        </div>
+
+        <p class="help-text nota-rodape" id="nota-desperdicio"></p>
+      </div>
+    </main>
+
+    <script type="module" src="/src/pages/dashboard.js"></script>
+  </body>
+</html>

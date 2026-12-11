@@ -1,0 +1,106 @@
+/* =========================
+   RU EXPRESS - CADASTRO E LINKS DO LOGIN
+   ========================= */
+
+.cadastro-link,
+.cadastro-voltar {
+  margin-top: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cadastro-link a,
+.cadastro-voltar a {
+  color: var(--green-dark);
+  font-weight: bold;
+}
+
+.cadastro-pagina {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--background);
+}
+
+.cadastro-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.cadastro-cabecalho {
+  margin-bottom: 20px;
+}
+
+.cadastro-cabecalho h1 {
+  margin: 4px 0;
+  color: var(--green-dark);
+  font-size: 1.6rem;
+}
+
+.cadastro-cabecalho p:last-child {
+  color: var(--text-muted);
+}
+
+.cadastro-form {
+  display: grid;
+  gap: 14px;
+}
+
+.cadastro-form .form-group {
+  display: grid;
+  gap: 6px;
+}
+
+.cadastro-form label {
+  font-weight: bold;
+  color: var(--green-dark);
+}
+
+.cadastro-form input {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-dark);
+}
+
+.cadastro-form .ajuda {
+  color: var(--text-muted);
+}
+
+.cadastro-botao {
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--text-dark);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cadastro-botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cadastro-mensagem {
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.cadastro-mensagem.erro {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
+.cadastro-mensagem.sucesso {
+  background: #f1f5e6;
+  color: var(--green-dark);
+}

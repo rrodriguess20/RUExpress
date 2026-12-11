@@ -15,15 +15,20 @@
 #dia,
 #encaixe-busca,
 #encaixe-bloco,
+#senha-busca,
+#senha-nova,
+#senha-confirma,
 #cardapio-form input,
 #cardapio-form textarea,
 #grade-form input,
+#grade-form select,
 .bloco-edit input {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--white);
   color: var(--text-dark);
+  font: inherit;
 }
 
 #cardapio-form textarea {
@@ -37,6 +42,12 @@
 
 .cozinha-tabs {
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+/* Com vários links no cabeçalho, quebra a linha em telas estreitas em vez de estourar a largura */
+.panel-user {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .link-button {
@@ -222,3 +233,48 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* ---------- Criacao de usuarios ---------- */
+.subtitulo small,
+.ajuda {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.formato-exemplo {
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--text-dark);
+  font-family: monospace;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.importacao-resultado .erro {
+  color: #b3261e;
+}
+
+.importacao-resultado .aviso {
+  color: var(--green-dark);
+  font-weight: bold;
+}
+
+/* Indicadores por refeicao (merenda da manha, almoco, merenda da tarde) */
+.tabela-refeicoes {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.tabela-refeicoes th,
+.tabela-refeicoes td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+.tabela-refeicoes th { font-weight: 600; color: #4b5563; }
+.tabela-refeicoes td:not(:first-child),
+.tabela-refeicoes th:not(:first-child) { text-align: right; }
