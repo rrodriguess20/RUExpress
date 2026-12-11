@@ -477,6 +477,77 @@ function iniciarCozinha({ token, usuario }) {
     resultado.hidden = false
   })
 
+  // ---------- Troca de senha de uma conta ----------
+  const PERFIS = { ALUNO: 'Aluno', PORTARIA: 'Portaria', COZINHA: 'Cozinha' }
+  const listaSenha = el('senha-usuarios')
+  let usuarioDaSenha = null
+
+  function escolherUsuarioDaSenha(usuario) {
+    usuarioDaSenha = usuario
+    el('senha-escolhido').textContent = usuario ? `Conta selecionada: ${usuario.email}` : ''
+    el('senha-botao').disabled = !usuario
+  }
+
+  async function buscarUsuariosDaSenha() {
+    const busca = el('senha-busca').value.trim()
+    if (!busca) return
+    escolherUsuarioDaSenha(null)
+    listaSenha.innerHTML = ''
+    const { ok, data } = await chamar(`/cozinha/usuarios?busca=${encodeURIComponent(busca)}&limite=10`)
+    if (!ok) return mensagem(el('senha-mensagem'), 'error', data.mensagem || 'Não foi possível buscar usuários.')
+    ocultar(el('senha-mensagem'))
+    listaSenha.innerHTML = ''
+    if (data.usuarios.length === 0) {
+      const li = linhaResultado('Nenhum usuário encontrado.', 'help-text')
+      listaSenha.appendChild(li)
+    }
+    for (const usuario of data.usuarios) {
+      const li = document.createElement('li')
+      const botao = document.createElement('button')
+      botao.type = 'button'
+      botao.innerHTML = '<strong></strong><br /><small></small>'
+      botao.querySelector('strong').textContent = `${usuario.nome} · ${PERFIS[usuario.tipo] || usuario.tipo}`
+      botao.querySelector('small').textContent = usuario.email
+      botao.addEventListener('click', () => {
+        listaSenha.querySelectorAll('button').forEach((b) => b.classList.remove('escolhido'))
+        botao.classList.add('escolhido')
+        ocultar(el('senha-mensagem'))
+        escolherUsuarioDaSenha(usuario)
+      })
+      li.appendChild(botao)
+      listaSenha.appendChild(li)
+    }
+  }
+
+  el('senha-buscar').addEventListener('click', buscarUsuariosDaSenha)
+  el('senha-busca').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      buscarUsuariosDaSenha()
+    }
+  })
+
+  el('senha-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    if (!usuarioDaSenha) return
+    const aviso = el('senha-mensagem')
+    const senha = el('senha-nova').value
+    if (senha !== el('senha-confirma').value) return mensagem(aviso, 'error', 'As duas senhas não são iguais.')
+    if (senha === SENHA_PADRAO) return mensagem(aviso, 'error', 'Escolha uma senha diferente da senha padrão.')
+
+    el('senha-botao').disabled = true
+    const { ok, data } = await chamar(`/cozinha/usuarios/${usuarioDaSenha.id}`, { method: 'PATCH', body: { senha } })
+    if (!ok) {
+      el('senha-botao').disabled = false
+      return mensagem(aviso, 'error', data.mensagem || 'Não foi possível trocar a senha.')
+    }
+    const email = usuarioDaSenha.email
+    el('senha-form').reset()
+    listaSenha.innerHTML = ''
+    escolherUsuarioDaSenha(null)
+    mensagem(aviso, 'success', `Senha trocada: ${email}`)
+  })
+
   mostrarAba('ocupacao')
 }
 

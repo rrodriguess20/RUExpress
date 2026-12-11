@@ -199,6 +199,24 @@ teste3@aluno.ifce.edu.br; teste4@aluno.ifce.edu.br;</pre>
           <h3 class="subtitulo" id="importacao-erros-titulo" hidden>Não criados</h3>
           <ul id="importacao-erros" class="lista-simples"></ul>
         </div>
+
+        <h3 class="subtitulo">Trocar senha</h3>
+        <p class="ajuda">Busque a conta pelo nome ou e-mail, escolha na lista e digite a senha nova.</p>
+        <form id="senha-form" class="config-form">
+          <label for="senha-busca">Usuário</label>
+          <div class="button-row">
+            <input id="senha-busca" type="search" placeholder="Nome ou e-mail" autocomplete="off" />
+            <button type="button" class="ghost-button" id="senha-buscar">Buscar</button>
+          </div>
+          <ul id="senha-usuarios" class="lista-simples"></ul>
+          <p id="senha-escolhido" class="help-text"></p>
+          <label for="senha-nova">Senha nova <small class="ajuda">(6 a 72 caracteres)</small></label>
+          <input id="senha-nova" type="password" minlength="6" maxlength="72" autocomplete="new-password" required />
+          <label for="senha-confirma">Repita a senha nova</label>
+          <input id="senha-confirma" type="password" minlength="6" maxlength="72" autocomplete="new-password" required />
+          <button type="submit" class="primary-button" id="senha-botao" disabled>Trocar senha</button>
+          <p id="senha-mensagem" class="message hidden"></p>
+        </form>
       </section>
 
       <!-- RF022: zerar o dia -->
