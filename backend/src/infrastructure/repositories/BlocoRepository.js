@@ -88,22 +88,32 @@ class BlocoRepository {
     return r.rows;
   }
 
-  /** RF002/RF003/RF017 - blocos ativos com ocupacao calculada para um cardapio (dia) especifico */
-  async listarComOcupacao(cardapioId) {
+  /**
+   * Blocos ativos de um dia, so das refeicoes que tem cardapio na data, com a ocupacao,
+   * as porcoes vegetarianas pedidas e a opcao vegetariana do cardapio.
+   */
+  async listarComOcupacao(data) {
     const r = await query(
-      `SELECT b.*,
-              COUNT(res.id) FILTER (WHERE res.status IN ('CONFIRMADA', 'UTILIZADA')) AS vagas_ocupadas
+      `SELECT b.*, c.id AS cardapio_id,
+              (c.tem_opcao_vegetariana AND cr.aceita_vegetariano) AS tem_opcao_vegetariana,
+              CASE WHEN cr.aceita_vegetariano THEN c.prato_vegetariano END AS prato_vegetariano,
+              cr.ativo AS refeicao_ativa,
+              COUNT(res.id) FILTER (WHERE res.status IN ('CONFIRMADA', 'UTILIZADA')) AS vagas_ocupadas,
+              COUNT(res.id) FILTER (WHERE res.status IN ('CONFIRMADA', 'UTILIZADA') AND res.opcao_vegetariana) AS vegetarianas
          FROM blocos_horario b
-         LEFT JOIN reservas res ON res.bloco_id = b.id AND res.cardapio_id = $1
+         JOIN cardapios c ON c.data = $1 AND c.tipo_refeicao = b.refeicao
+         JOIN configuracao_refeicoes cr ON cr.tipo_refeicao = b.refeicao
+         LEFT JOIN reservas res ON res.bloco_id = b.id AND res.cardapio_id = c.id
         WHERE b.ativo = true
-        GROUP BY b.id
+        GROUP BY b.id, c.id, cr.tipo_refeicao
         ORDER BY b.horario_inicio`,
-      [cardapioId]
+      [data]
     );
     return r.rows.map((b) => ({
       ...b,
       vagas_ocupadas: Number(b.vagas_ocupadas),
       vagas_restantes: b.capacidade_maxima - Number(b.vagas_ocupadas),
+      vegetarianas: Number(b.vegetarianas),
     }));
   }
 }

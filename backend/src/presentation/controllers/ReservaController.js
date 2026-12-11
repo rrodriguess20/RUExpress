@@ -10,11 +10,13 @@ const { gerarQrCodeDataUrl } = require('../../infrastructure/qrcode/gerarQrCode'
 const { janelaDoBloco, formatarDataHora, dataLocalISO, agoraLocalSQL } = require('../../domain/janelaReserva');
 const { AcessoNegadoError, RequisicaoInvalidaError, ConflitoError } = require('../../domain/erros/AppErros');
 const { transacao } = require('../../infrastructure/db/pool');
-const { validarRefeicao, nomeRefeicao } = require('../../domain/refeicoes');
+const { validarRefeicao, nomeRefeicao, IDS_REFEICAO } = require('../../domain/refeicoes');
+const { ConfiguracaoRefeicaoService } = require('../../application/ConfiguracaoRefeicaoService');
 
 const MSG_RESERVA_DUPLICADA = 'Usuario ja possui uma reserva ativa para esta refeicao neste dia.';
 
 const reservaRepository = new ReservaRepository();
+const refeicaoService = new ConfiguracaoRefeicaoService();
 const controleFluxoRepository = new ControleFluxoRepository();
 const blocoRepository = new BlocoRepository();
 const cardapioRepository = new CardapioRepository();
@@ -74,18 +76,33 @@ class ReservaController {
     try {
       await expirarVencidas();
       const { data, tipoRefeicao } = req.body;
+      const querVegetariana = req.body.opcaoVegetariana ?? false;
+      if (typeof querVegetariana !== 'boolean') throw new RequisicaoInvalidaError('opcaoVegetariana deve ser true ou false');
       const blocoId = idInteiro(req.body.blocoId, 'blocoId');
       const usuarioId = req.usuario.id;
       if (req.body.usuarioId !== undefined && idInteiro(req.body.usuarioId, 'usuarioId') !== usuarioId) {
         throw new AcessoNegadoError('Voce so pode reservar para o seu proprio usuario.');
       }
 
-      const cardapio = await cardapioRepository.buscarPorData(data);
-      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado. Cadastre o cardapio do dia primeiro.' });
-
       const bloco = await blocoRepository.buscarPorId(blocoId);
       if (!bloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Bloco de horario nao encontrado.' });
       if (!bloco.ativo) return res.status(409).json({ status: 'ERRO', mensagem: 'Este bloco de horario esta desativado.' });
+
+      // tipoRefeicao e opcional; clientes antigos mandam texto livre ('padrao'), que e ignorado
+      const pedida = typeof tipoRefeicao === 'string' ? tipoRefeicao.trim().toUpperCase() : null;
+      if (IDS_REFEICAO.includes(pedida) && pedida !== bloco.refeicao) {
+        throw new RequisicaoInvalidaError(`Este bloco e de ${nomeRefeicao(bloco.refeicao)}, nao de ${nomeRefeicao(pedida)}.`);
+      }
+      const configuracao = (await refeicaoService.mapa())[bloco.refeicao];
+      if (!configuracao?.ativo) {
+        return res.status(409).json({ status: 'ERRO', mensagem: `${nomeRefeicao(bloco.refeicao)} nao esta sendo oferecida.` });
+      }
+
+      const cardapio = await cardapioRepository.buscarPorDataTipo(data, bloco.refeicao);
+      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado. Cadastre o cardapio do dia primeiro.' });
+      if (querVegetariana && !(cardapio.tem_opcao_vegetariana && configuracao.aceitaVegetariano)) {
+        return res.status(409).json({ status: 'ERRO', mensagem: 'Esta refeicao nao tem opcao vegetariana neste dia.' });
+      }
 
       // RF006 - uma reserva ativa por usuario por refeicao (turno) por dia
       const existente = await reservaRepository.buscarAtivaDoUsuarioNoDia(usuarioId, cardapio.id, bloco.refeicao);
@@ -114,7 +131,8 @@ class ReservaController {
         const ocupadas = await reservaRepository.contarOcupacao(bloco.id, cardapio.id, q);
         if (ocupadas >= bloco.capacidade_maxima) throw new ConflitoError('Bloco esta lotado.');
         return reservaRepository.criar({
-          usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(), refeicao: bloco.refeicao,
+          usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, codigoQr: gerarCodigo(), refeicao: bloco.refeicao,
+          opcaoVegetariana: querVegetariana,
         }, q);
       });
       res.status(201).json({ status: 'OK', mensagem: 'Reserva criada com sucesso.', reserva: await comQrCode(reserva) });
@@ -146,10 +164,12 @@ class ReservaController {
     try {
       const refeicao = req.query.refeicao === undefined || req.query.refeicao === '' ? null : validarRefeicao(req.query.refeicao);
       await expirarVencidas();
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
-      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      if ((await cardapioRepository.listarPorData(req.query.data)).length === 0) {
+        return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      }
 
-      const reserva = await reservaRepository.buscarAtivaDoUsuarioNoDia(req.usuario.id, cardapio.id, refeicao);
+      const doDia = await reservaRepository.listarAtivasDoUsuarioNaData(req.usuario.id, req.query.data);
+      const reserva = doDia.find((r) => !refeicao || r.refeicao === refeicao);
       if (!reserva) {
         const quando = refeicao ? `para ${nomeRefeicao(refeicao)} nesta data` : 'para esta data';
         return res.status(404).json({ status: 'ERRO', mensagem: `Voce nao tem reserva ativa ${quando}.` });
@@ -163,10 +183,8 @@ class ReservaController {
   async minhasReservas(req, res, next) {
     try {
       await expirarVencidas();
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
-      if (!cardapio) return res.json({ status: 'OK', data: req.query.data, reservas: [] });
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
-      const reservas = await reservaRepository.listarAtivasDoUsuarioNoDia(req.usuario.id, cardapio.id);
+      const reservas = await reservaRepository.listarAtivasDoUsuarioNaData(req.usuario.id, req.query.data);
       const passes = [];
       for (const r of reservas) passes.push(await this._passe(r, req.query.data, antecedencia));
       res.json({ status: 'OK', data: req.query.data, reservas: passes });
@@ -246,8 +264,10 @@ class ReservaController {
         return res.status(409).json({ status: 'ERRO', mensagem: 'Nao e possivel trocar de bloco depois que o bloco terminou.' });
       }
 
-      const cardapio = await cardapioRepository.buscarPorData(data);
-      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      const cardapio = await cardapioRepository.buscarPorId(reservaAtual.cardapio_id);
+      if (cardapio.data !== data) {
+        return res.status(409).json({ status: 'ERRO', mensagem: 'So e possivel trocar para outro horario do mesmo dia da reserva.' });
+      }
       const novoBloco = await blocoRepository.buscarPorId(novoBlocoId);
       if (!novoBloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Novo bloco nao encontrado.' });
       if (!novoBloco.ativo) return res.status(409).json({ status: 'ERRO', mensagem: 'O novo bloco de horario esta desativado.' });

@@ -2,13 +2,32 @@
 
 const { ConfiguracaoService } = require('../../application/ConfiguracaoService');
 
+const { ConfiguracaoRefeicaoService } = require('../../application/ConfiguracaoRefeicaoService');
+
 const service = new ConfiguracaoService();
+const refeicaoService = new ConfiguracaoRefeicaoService();
 
 /** Configuracoes da cozinha (somente perfil COZINHA, aplicado nas rotas) */
 class ConfiguracaoController {
   constructor() {
     this.obterAntecedenciaReserva = this.obterAntecedenciaReserva.bind(this);
     this.definirAntecedenciaReserva = this.definirAntecedenciaReserva.bind(this);
+    this.obterRefeicoes = this.obterRefeicoes.bind(this);
+    this.definirRefeicoes = this.definirRefeicoes.bind(this);
+  }
+
+  /** Quais refeicoes o RU serve e se a opcao vegetariana esta habilitada */
+  async obterRefeicoes(req, res, next) {
+    try {
+      res.json({ status: 'OK', ...(await refeicaoService.obter()) });
+    } catch (err) { next(err); }
+  }
+
+  async definirRefeicoes(req, res, next) {
+    try {
+      const configuracao = await refeicaoService.salvar(req.body ?? {});
+      res.json({ status: 'OK', mensagem: 'Configuracao das refeicoes salva.', ...configuracao });
+    } catch (err) { next(err); }
   }
 
   /** Quanto tempo antes do bloco o aluno ja pode reservar */

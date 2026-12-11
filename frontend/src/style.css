@@ -39,3 +39,64 @@ input {
 a {
   color: inherit;
 }
+
+/* ---------- Opcao vegetariana (telas do aluno) ---------- */
+.tag-vegetariana {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--green-medium);
+  color: var(--white);
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.linha-vegetariana {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.refeicao-titulo:not(:first-child) {
+  margin-top: 20px;
+}
+
+.refeicao-titulo {
+  padding-bottom: 6px;
+  border-bottom: 3px solid var(--yellow);
+  color: var(--green-dark);
+  font-size: 1.1rem;
+}
+
+.veg-opcao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--green-medium);
+  border-radius: 12px;
+}
+
+.veg-opcao[hidden],
+.veg-check[hidden] {
+  display: none;
+}
+
+.veg-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+  color: var(--green-dark);
+  cursor: pointer;
+}
+
+.veg-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green-dark);
+}

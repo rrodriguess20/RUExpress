@@ -51,6 +51,7 @@ function iniciarHistorico({ token }) {
     const meta = document.createElement('div')
     meta.className = 'historico-meta'
     meta.appendChild(chip(nomeRefeicao(r.refeicao)))
+    if (r.vegetariana) meta.appendChild(chip('Vegetariana'))
     meta.appendChild(chip(`${r.bloco_titulo} · ${hora(r.horario_inicio)} – ${hora(r.horario_fim)}`))
     meta.appendChild(chip(r.check_in ? 'Entrada registrada' : 'Sem entrada', r.check_in ? 'ok' : ''))
     if (r.via_encaixe) meta.appendChild(chip('Encaixe'))

@@ -12,6 +12,7 @@ const REFEICOES = [
   { id: 'MERENDA_MANHA', nome: 'Merenda da manha', titulo: 'Merenda da manhã' },
   { id: 'ALMOCO', nome: 'Almoco', titulo: 'Almoço' },
   { id: 'MERENDA_TARDE', nome: 'Merenda da tarde', titulo: 'Merenda da tarde' },
+  { id: 'JANTAR', nome: 'Janta', titulo: 'Janta' },
 ];
 const IDS_REFEICAO = REFEICOES.map((r) => r.id);
 /** Blocos criados sem informar a refeicao (e todos os blocos antigos) sao de almoco */
