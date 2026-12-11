@@ -1,0 +1,7 @@
+# A publicacao pela linha de comando envia a pasta local: nada de segredos nem arquivos locais
+.env
+.env.*
+!.env.example
+node_modules
+dist
+.claude
