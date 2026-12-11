@@ -167,29 +167,43 @@
 /* ---------- Grade semanal ---------- */
 .grade-rolagem {
   overflow-x: auto;
-  border: 1px solid var(--border, #d7d9d2);
+  border: 1px solid #dce2d5;
   border-radius: 12px;
   background: var(--white, #fff);
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
 
+/* Colunas proporcionais: a primeira tem largura fixa e os dias dividem o resto por igual.
+   Em intervalos longos a tabela passa da largura da tela e a area rola para os lados. */
 .grade-cardapio {
+  --col1: 150px;
+  --larg-dia: 175px;
   width: 100%;
+  min-width: calc(var(--col1) + var(--dias, 6) * var(--larg-dia));
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
 }
 
+.grade-col-refeicao {
+  width: var(--col1);
+}
+
+/* Intervalo longo (mais de 6 dias): a grade rola e cada dia fica mais largo */
+.grade-cardapio[data-longo] {
+  --larg-dia: 190px;
+}
+
 .grade-cardapio th,
 .grade-cardapio td {
-  padding: 10px;
-  border-bottom: 1px solid var(--border, #d7d9d2);
-  border-right: 1px solid var(--border, #d7d9d2);
+  border-bottom: 1px solid #dce2d5;
+  border-right: 1px solid #dce2d5;
   vertical-align: top;
   text-align: left;
 }
 
-.grade-cardapio tr:last-child > * {
+.grade-cardapio tbody tr:last-child > * {
   border-bottom: 0;
 }
 
@@ -198,25 +212,40 @@
   border-right: 0;
 }
 
-/* Primeira coluna (nome da refeicao) fixa ao rolar para os lados */
+/* Primeira coluna (refeicao e horario) fixa ao rolar para os lados */
 .grade-canto,
 .grade-refeicao {
   position: sticky;
   left: 0;
   z-index: 2;
-  min-width: 104px;
-  max-width: 120px;
+  padding: 14px 12px;
   background: #f1f3ea;
   color: var(--green-dark, #465a2c);
-  font-weight: bold;
 }
 
 .grade-canto {
   z-index: 3;
+  font-size: 0.85rem;
+}
+
+.grade-refeicao strong {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.grade-refeicao small {
+  display: block;
+  margin-top: 4px;
+  color: #5d6a4f;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .grade-dia {
-  min-width: 160px;
+  padding: 12px 8px;
   background: var(--green-dark, #465a2c);
   color: var(--white, #fff);
   text-align: center !important;
@@ -227,25 +256,53 @@
   display: block;
 }
 
+.grade-dia-nome {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.grade-dia small {
+  opacity: 0.85;
+}
+
 .grade-dia.hoje {
+  border-bottom: 3px solid var(--yellow, #e19823);
+}
+
+.grade-hoje-selo {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 10px;
+  border-radius: 999px;
   background: var(--yellow, #e19823);
-  color: var(--text-dark, #20271a);
+  color: #20271a;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
 }
 
 .grade-celula {
   position: relative;
-  min-width: 160px;
+  padding: 0;
 }
 
 .grade-celula.hoje {
-  background: rgba(225, 152, 35, 0.12);
+  background: #fafdf6;
+}
+
+.grade-celula.clicavel {
+  cursor: pointer;
+}
+
+.grade-celula.clicavel:hover,
+.grade-celula.clicavel:focus-within {
+  background: #f4f7ef;
 }
 
 .grade-conteudo {
-  display: grid;
-  gap: 4px;
+  display: block;
   width: 100%;
-  padding: 0;
+  padding: 14px 16px;
   border: 0;
   background: none;
   color: inherit;
@@ -254,30 +311,68 @@
   cursor: pointer;
 }
 
-.grade-conteudo:hover .grade-prato,
-.grade-conteudo:focus-visible .grade-prato {
-  text-decoration: underline;
-}
-
 .grade-prato {
-  color: var(--green-dark, #465a2c);
-  font-size: 1rem;
+  display: block;
+  color: #2c3a1b;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
-.grade-detalhe {
-  color: var(--text-dark, #20271a);
-  font-size: 0.85rem;
+.grade-linha {
+  display: block;
+  margin-top: 6px;
+  color: #4a5540;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.grade-rotulo {
+  color: #6b7a5a;
+  font-weight: 700;
+}
+
+.grade-veg {
+  display: block;
+  margin-top: 10px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--green-medium, #7b8f3a);
+  border-radius: 4px;
+  background: #f3f7ec;
+}
+
+.grade-veg .tag-vegetariana {
+  margin-right: 6px;
+  padding: 2px 8px;
+  background: var(--green-medium, #7b8f3a);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.grade-veg-prato {
+  color: #2c3a1b;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
 }
 
 .grade-vazio {
-  color: var(--text-muted, #6b6f65);
-  font-size: 0.85rem;
-  font-style: italic;
+  display: block;
+  padding: 14px 16px;
+  color: #8a9480;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.grade-acoes {
+  padding: 0 16px 14px;
 }
 
 .grade-editar {
   display: block;
-  margin-top: 8px;
   padding: 4px 10px;
   border: 1px solid var(--green-dark, #465a2c);
   border-radius: 8px;
@@ -287,11 +382,6 @@
   font-size: 0.8rem;
   font-weight: bold;
   cursor: pointer;
-}
-
-.grade-cardapio .linha-vegetariana {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
 }
 
 /* ---------- Lista detalhada ---------- */
@@ -329,10 +419,15 @@
   padding-bottom: 8px;
 }
 
+/* Botao de editar solto nos cartoes da lista */
+.lista-refeicao > .grade-editar {
+  margin-top: 8px;
+}
+
 /* ---------- Detalhe (dialogo) ---------- */
 .cardapio-dialogo {
   margin: auto;
-  width: min(460px, calc(100vw - 32px));
+  width: min(520px, calc(100vw - 32px));
   max-height: 85vh;
   padding: 20px;
   border: 0;
@@ -385,6 +480,56 @@
   max-width: 1200px;
 }
 
+@media (min-width: 900px) {
+  /* Com a grade ativa, a barra lateral vira uma faixa de icones e a area util cresce:
+     ate 6 dias (seg a sab) lado a lado sem rolagem em monitores de 1280px ou mais */
+  body[data-modo-cardapio='grade'] .sidebar {
+    align-items: center;
+    width: 72px;
+    padding: 24px 8px;
+  }
+
+  body[data-modo-cardapio='grade'] .sidebar-logo {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 24px;
+    border-radius: 10px;
+  }
+
+  body[data-modo-cardapio='grade'] .sidebar .nav-item {
+    justify-content: center;
+    padding: 14px 0;
+  }
+
+  body[data-modo-cardapio='grade'] .sidebar .nav-item > span:not(.nav-icon) {
+    display: none;
+  }
+
+  body[data-modo-cardapio='grade'] .refeicoes-page.cardapio-largo {
+    width: auto;
+    max-width: none;
+    margin-left: 72px;
+    margin-right: 0;
+    padding: 40px max(16px, calc((100% - 1440px) / 2)) 70px;
+  }
+
+  body[data-modo-cardapio='lista'] .refeicoes-page.cardapio-largo {
+    max-width: 880px;
+  }
+}
+
+/* Abaixo de 1366px os dias podem ser um pouco mais estreitos para caber sem rolar */
+@media (min-width: 900px) and (max-width: 1365px) {
+  .grade-cardapio {
+    --col1: 140px;
+    --larg-dia: 165px;
+  }
+
+  .grade-cardapio[data-longo] {
+    --larg-dia: 190px;
+  }
+}
+
 @media (max-width: 767px) {
   .visualizador-barra {
     flex-direction: column;
@@ -418,20 +563,35 @@
     justify-content: center;
   }
 
-  .grade-dia,
-  .grade-celula {
-    min-width: 150px;
+  .grade-cardapio,
+  .grade-cardapio[data-longo] {
+    --col1: 110px;
+    --larg-dia: 160px;
   }
 
   .grade-canto,
   .grade-refeicao {
-    min-width: 84px;
-    max-width: 96px;
-    padding: 8px;
+    padding: 10px 8px;
+  }
+
+  .grade-refeicao strong {
     font-size: 0.85rem;
+  }
+
+  .grade-conteudo {
+    padding: 12px;
   }
 }
 
 #cardapio-data {
   text-transform: none;
+}
+
+/* Painel da cozinha: com a grade ativa, a aba Cardapio usa a largura do monitor
+   (o painel normal e uma coluna estreita de 720px) */
+@media (min-width: 900px) {
+  body[data-modo-cardapio='grade'] .panel-main:has(> section[data-section='cardapio']:not([hidden])) {
+    max-width: 1440px;
+    width: 96%;
+  }
 }

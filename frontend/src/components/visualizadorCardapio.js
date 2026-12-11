@@ -19,12 +19,14 @@ function novo(tag, classe = '', texto = '') {
   return e
 }
 
+/** Preferencia salva; sem ela, grade no computador e lista em telas muito estreitas */
 function modoSalvo() {
+  let salvo = null
   try {
-    return localStorage.getItem(CHAVE_MODO) === 'lista' ? 'lista' : 'grade'
-  } catch {
-    return 'grade'
-  }
+    salvo = localStorage.getItem(CHAVE_MODO)
+  } catch { /* sem armazenamento: usa o padrao */ }
+  if (salvo === 'grade' || salvo === 'lista') return salvo
+  return window.innerWidth < 480 ? 'lista' : 'grade'
 }
 
 /**
@@ -104,6 +106,8 @@ export function criarVisualizadorCardapio({ raiz, buscar, perfil, aoEditar, aoPe
 
   // ---------- Desenho ----------
   function desenhar() {
+    // O CSS da pagina usa isto para alargar a area util quando a grade esta ativa
+    document.body.dataset.modoCardapio = modo
     conteudo.innerHTML = ''
     if (!dados) return
     if (dados.refeicoesAtivas.length === 0) {

@@ -49,11 +49,23 @@ export function blocoCompleto(c) {
 
 function conteudoCelula(c) {
   const partes = [novo('strong', 'grade-prato', pratoDe(c))]
-  if (c.acompanhamento) partes.push(novo('span', 'grade-detalhe', c.acompanhamento))
-  if (c.bebida) partes.push(novo('span', 'grade-detalhe', c.bebida))
-  if (c.tem_opcao_vegetariana) partes.push(seloVegetariano(c, true))
+  for (const [rotulo, valor] of [['Acomp.:', c.acompanhamento], ['Bebida:', c.bebida]]) {
+    if (!valor) continue
+    const linha = novo('span', 'grade-linha')
+    linha.append(novo('span', 'grade-rotulo', `${rotulo} `), document.createTextNode(valor))
+    partes.push(linha)
+  }
+  if (c.tem_opcao_vegetariana) {
+    const veg = novo('span', 'grade-veg')
+    veg.append(novo('span', 'tag-vegetariana', 'Opção Veg'))
+    if (c.prato_vegetariano) veg.append(novo('strong', 'grade-veg-prato', c.prato_vegetariano))
+    partes.push(veg)
+  }
   return partes
 }
+
+/** Acima de 6 dias a grade rola para os lados e cada dia ganha mais folga (ver o CSS) */
+const DIAS_SEM_ROLAGEM = 6
 
 /**
  * Grade semanal.
@@ -69,6 +81,13 @@ export function criarGrade({ dados, podeEditar, aoAbrir, aoEditar }) {
   rolagem.setAttribute('role', 'region')
   rolagem.setAttribute('aria-label', 'Grade do cardápio, role para os lados para ver todos os dias')
   const tabela = novo('table', 'grade-cardapio')
+  // Primeira coluna fixa; os dias dividem o resto em partes iguais (table-layout: fixed)
+  tabela.style.setProperty('--dias', String(dias.length))
+  if (dias.length > DIAS_SEM_ROLAGEM) tabela.dataset.longo = 'sim'
+  const colunas = novo('colgroup')
+  const colRefeicao = novo('col', 'grade-col-refeicao')
+  colunas.append(colRefeicao, ...dias.map(() => novo('col', 'grade-col-dia')))
+  tabela.append(colunas)
 
   const cabecalho = novo('tr')
   const canto = novo('th', 'grade-canto', 'Refeição')
@@ -77,8 +96,11 @@ export function criarGrade({ dados, podeEditar, aoAbrir, aoEditar }) {
   for (const data of dias) {
     const th = novo('th', data === hoje ? 'grade-dia hoje' : 'grade-dia')
     th.scope = 'col'
-    th.append(novo('span', '', diaAbreviado(data)), novo('small', '', formatarCurta(data)))
-    if (data === hoje) th.setAttribute('aria-current', 'date')
+    th.append(novo('span', 'grade-dia-nome', diaAbreviado(data)), novo('small', '', formatarCurta(data)))
+    if (data === hoje) {
+      th.append(novo('em', 'grade-hoje-selo', 'Hoje'))
+      th.setAttribute('aria-current', 'date')
+    }
     cabecalho.append(th)
   }
   const topo = novo('thead')
@@ -88,14 +110,19 @@ export function criarGrade({ dados, podeEditar, aoAbrir, aoEditar }) {
   const corpo = novo('tbody')
   for (const refeicao of dados.refeicoesAtivas) {
     const linha = novo('tr')
-    const titulo = novo('th', 'grade-refeicao', refeicao.titulo_refeicao)
+    const titulo = novo('th', 'grade-refeicao')
     titulo.scope = 'row'
+    titulo.append(novo('strong', '', refeicao.titulo_refeicao))
+    if (refeicao.horario_inicio) {
+      titulo.append(novo('small', '', `${refeicao.horario_inicio} – ${refeicao.horario_fim}`))
+    }
     linha.append(titulo)
 
     for (const data of dias) {
       const c = porChave.get(`${data}|${refeicao.tipo_refeicao}`)
       const celula = novo('td', data === hoje ? 'grade-celula hoje' : 'grade-celula')
       if (c) {
+        celula.classList.add('clicavel')
         const abrir = novo('button', 'grade-conteudo')
         abrir.type = 'button'
         abrir.setAttribute('aria-label', `${refeicao.titulo_refeicao}, ${diaExtenso(data)}: ${pratoDe(c)}. Ver detalhes`)
@@ -106,11 +133,13 @@ export function criarGrade({ dados, podeEditar, aoAbrir, aoEditar }) {
         celula.append(novo('span', 'grade-vazio', 'Não divulgado'))
       }
       if (podeEditar) {
+        const acoes = novo('div', 'grade-acoes')
         const editar = novo('button', 'grade-editar', c ? 'Editar' : 'Cadastrar')
         editar.type = 'button'
         editar.setAttribute('aria-label', `${c ? 'Editar' : 'Cadastrar'} ${refeicao.titulo_refeicao} de ${diaExtenso(data)}`)
         editar.addEventListener('click', () => aoEditar(data, refeicao))
-        celula.append(editar)
+        acoes.append(editar)
+        celula.append(acoes)
       }
       linha.append(celula)
     }
