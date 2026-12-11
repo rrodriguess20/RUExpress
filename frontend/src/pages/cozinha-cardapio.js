@@ -56,7 +56,7 @@ function novo(tag, classe = '', texto = '') {
   return e
 }
 
-export function criarCardapioSemanal({ chamar, mensagem, ocultar }) {
+export function criarCardapioSemanal({ chamar, mensagem, ocultar, aoSalvar }) {
   const el = (id) => document.querySelector(`#${id}`)
   const aviso = () => el('semana-mensagem')
 
@@ -286,6 +286,7 @@ export function criarCardapioSemanal({ chamar, mensagem, ocultar }) {
     if (!ok) return mensagem(aviso(), 'error', data.mensagem || 'Não foi possível salvar a semana.')
 
     await carregarSemana(semana, diaAtivo)
+    aoSalvar?.()
     const mantidas = emBranco ? ` ${emBranco} refeição(ões) em branco continuam como estavam (use "Zerar dia" para apagar).` : ''
     mensagem(aviso(), 'success', `Semana salva: ${data.criados} criado(s), ${data.atualizados} atualizado(s).${mantidas}`)
   })

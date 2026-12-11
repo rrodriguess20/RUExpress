@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Cardápio do dia - RU Express" />
+    <meta name="description" content="Cardápio por período - RU Express" />
     <title>RU Express | Cardápio</title>
   </head>
 
@@ -37,18 +37,16 @@
         </nav>
       </aside>
 
-      <main class="refeicoes-page">
+      <main class="refeicoes-page cardapio-largo">
       <a href="/home.html" class="back-link">← Voltar para o início</a>
 
       <header class="refeicoes-header">
         <p class="header-label">RU Express</p>
-        <h1>Cardápio de hoje</h1>
+        <h1>Cardápio</h1>
         <p id="cardapio-data" class="refeicoes-data"></p>
       </header>
 
-      <section class="refeicoes-card" id="cardapio-conteudo" aria-live="polite">
-        <p class="refeicoes-vazio">Carregando cardápio...</p>
-      </section>
+      <section id="cardapio-visualizador" aria-label="Cardápio por período"></section>
     </main>
 
       <nav class="mobile-navigation">

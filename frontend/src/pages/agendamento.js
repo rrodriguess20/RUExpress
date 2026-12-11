@@ -17,7 +17,8 @@ let token = null
 let selectedSlot = null
 
 // Refeicao escolhida nas abas (pode vir da Home: /agendamento.html?refeicao=ALMOCO)
-const refeicaoDaUrl = new URLSearchParams(window.location.search).get('refeicao')
+const parametrosDaUrl = new URLSearchParams(window.location.search)
+const refeicaoDaUrl = parametrosDaUrl.get('refeicao') || parametrosDaUrl.get('tipoRefeicao')
 let refeicaoAtual = REFEICOES.some((r) => r.id === refeicaoDaUrl) ? refeicaoDaUrl : null
 // Dados do dia escolhido: todos os blocos ativos e as reservas do aluno (uma por refeicao)
 let blocosDoDia = []
@@ -35,8 +36,10 @@ function refeicoesDoDia() {
 }
 
 const hoje = new Date()
-scheduleDay.value = toApiDate(hoje)
 scheduleDay.min = toApiDate(hoje)
+// /agendamento.html?data=YYYY-MM-DD (vindo do cardapio): so vale de hoje em diante
+const dataDaUrl = parametrosDaUrl.get('data')
+scheduleDay.value = /^\d{4}-\d{2}-\d{2}$/.test(dataDaUrl || '') && dataDaUrl >= scheduleDay.min ? dataDaUrl : toApiDate(hoje)
 
 function mostrarDia(apiDate) {
   const [ano, mes, dia] = apiDate.split('-').map(Number)
