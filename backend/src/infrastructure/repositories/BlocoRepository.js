@@ -13,6 +13,17 @@ class BlocoRepository {
     return r.rows[0];
   }
 
+  /** Janela de funcionamento de cada refeicao: do primeiro ao ultimo horario dos blocos ativos */
+  async janelasPorRefeicao() {
+    const r = await query(
+      `SELECT refeicao,
+              to_char(MIN(horario_inicio), 'HH24:MI') AS horario_inicio,
+              to_char(MAX(horario_fim), 'HH24:MI') AS horario_fim
+         FROM blocos_horario WHERE ativo = true GROUP BY refeicao`
+    );
+    return Object.fromEntries(r.rows.map((x) => [x.refeicao, { horario_inicio: x.horario_inicio, horario_fim: x.horario_fim }]));
+  }
+
   /** CRUD - lista todos os blocos (ativos e inativos), com filtros opcionais por `ativo` e `refeicao` */
   async listar({ ativo, refeicao } = {}) {
     const condicoes = [];

@@ -6,6 +6,7 @@ const {
 } = require('../domain/erros/AppErros');
 const { validarRefeicao, nomeRefeicao, REFEICAO_PADRAO } = require('../domain/refeicoes');
 const { ConfiguracaoRefeicaoService } = require('./ConfiguracaoRefeicaoService');
+const { BlocoRepository } = require('../infrastructure/repositories/BlocoRepository');
 
 /** Campos de texto do cardapio e o tamanho maximo aceito em cada um */
 const LIMITES = { descricao: 1000, pratoPrincipal: 255, acompanhamento: 255, bebida: 255, opcaoVegetariana: 255, pratoVegetariano: 255 };
@@ -145,9 +146,10 @@ function segundaDaSemana(data) {
  * os controllers so traduzem HTTP <-> service, e o repositorio so fala SQL.
  */
 class CardapioService {
-  constructor(repositorio = new CardapioRepository(), configuracao = new ConfiguracaoRefeicaoService()) {
+  constructor(repositorio = new CardapioRepository(), configuracao = new ConfiguracaoRefeicaoService(), blocos = new BlocoRepository()) {
     this.repo = repositorio;
     this.configuracao = configuracao;
+    this.blocos = blocos;
   }
 
   /**
@@ -199,6 +201,7 @@ class CardapioService {
       (r) => [r.tipo_refeicao, { ativo: r.ativo, aceitaVegetariano: r.aceita_vegetariano }]
     ));
 
+    const janelas = await this.blocos.janelasPorRefeicao();
     const cardapios = (await this.repo.listarPorPeriodo(inicio, fim))
       .filter((c) => titulos[c.tipo_refeicao])
       .map((c) => ({
@@ -209,7 +212,13 @@ class CardapioService {
     return {
       dataInicio: inicio,
       dataFim: fim,
-      refeicoesAtivas: ativas.map((r) => ({ tipo_refeicao: r.tipo_refeicao, titulo_refeicao: r.titulo, ordem: r.ordem })),
+      refeicoesAtivas: ativas.map((r) => ({
+        tipo_refeicao: r.tipo_refeicao,
+        titulo_refeicao: r.titulo,
+        ordem: r.ordem,
+        horario_inicio: janelas[r.tipo_refeicao]?.horario_inicio ?? null,
+        horario_fim: janelas[r.tipo_refeicao]?.horario_fim ?? null,
+      })),
       total: cardapios.length,
       cardapios,
     };
