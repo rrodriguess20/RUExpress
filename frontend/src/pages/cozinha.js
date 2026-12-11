@@ -4,6 +4,7 @@ import '../styles/cozinha.css'
 import '../styles/passe.css'
 import { api, clearSession, toApiDate, REFEICOES, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, logout } from '../services/sessao.js'
+import { criarCardapioSemanal } from './cozinha-cardapio.js'
 
 const ATUALIZACAO_MS = 10000
 
@@ -75,7 +76,7 @@ function iniciarCozinha({ token, usuario }) {
     if (nome === 'ocupacao') carregarOcupacao()
     if (nome === 'encaixes') carregarEncaixe()
     if (nome === 'indicadores') carregarIndicadores()
-    if (nome === 'cardapio') carregarCardapio()
+    if (nome === 'cardapio') cardapioSemanal.carregar(dia.value)
     if (nome === 'blocos') carregarBlocos()
     if (nome === 'zerar') ocultar(el('zerar-mensagem'))
   }
@@ -107,7 +108,7 @@ function iniciarCozinha({ token, usuario }) {
     cartao.querySelector('.bloco-topo strong').textContent = `${nomeRefeicao(bloco.refeicao)} · ${hora(bloco.horario_inicio)} – ${hora(bloco.horario_fim)} · ${bloco.titulo}`
     cartao.querySelector('.chip').textContent = chip.texto
     const [ocupadasEl, restantesEl] = cartao.querySelectorAll('.bloco-meta span')
-    ocupadasEl.textContent = `${ocupadas} de ${cap} ocupadas`
+    ocupadasEl.textContent = `${ocupadas} de ${cap} ocupadas${bloco.vegetarianas ? ` · ${bloco.vegetarianas} vegetariana(s)` : ''}`
     restantesEl.textContent = `${Math.max(bloco.vagas_restantes, 0)} vagas restantes`
     return cartao
   }
@@ -249,9 +250,9 @@ function iniciarCozinha({ token, usuario }) {
     porRefeicao.innerHTML = ''
     if (!ok || !data.porRefeicao) return
     for (const r of REFEICOES) {
-      const n = data.porRefeicao[r.id] || { totalReservado: 0, totalConfirmadoEntrada: 0, totalEncaixes: 0 }
+      const n = data.porRefeicao[r.id] || { totalReservado: 0, totalConfirmadoEntrada: 0, totalEncaixes: 0, totalVegetarianas: 0 }
       const linha = document.createElement('tr')
-      for (const valor of [r.nome, n.totalReservado, n.totalConfirmadoEntrada, n.totalEncaixes]) {
+      for (const valor of [r.nome, n.totalReservado, n.totalConfirmadoEntrada, n.totalEncaixes, n.totalVegetarianas]) {
         const celula = document.createElement('td')
         celula.textContent = valor
         linha.appendChild(celula)
@@ -261,50 +262,8 @@ function iniciarCozinha({ token, usuario }) {
     }
   }
 
-  // ---------- RF020: cardápio ----------
-  let cardapioId = null
-  const CAMPOS_CARDAPIO = { descricao: 'cardapio-descricao', pratoPrincipal: 'cardapio-prato', acompanhamento: 'cardapio-acomp', bebida: 'cardapio-bebida', opcaoVegetariana: 'cardapio-veg' }
-
-  async function carregarCardapio() {
-    ocultar(el('cardapio-mensagem'))
-    const { ok, data } = await chamar(`/aluno/cardapio?data=${dia.value}`)
-    const c = ok ? data.cardapio : {}
-    cardapioId = ok ? c.id : null
-    for (const [campo, id] of Object.entries(CAMPOS_CARDAPIO)) {
-      const valorBanco = { descricao: c.descricao, pratoPrincipal: c.prato_principal, acompanhamento: c.acompanhamento, bebida: c.bebida, opcaoVegetariana: c.opcao_vegetariana }[campo]
-      el(id).value = valorBanco || ''
-    }
-  }
-
-  el('cardapio-form').addEventListener('submit', async (event) => {
-    event.preventDefault()
-    const corpo = { data: dia.value }
-    for (const [campo, id] of Object.entries(CAMPOS_CARDAPIO)) {
-      const valor = el(id).value.trim()
-      // Descrição nunca pode ficar vazia; os demais campos vazios são apagados
-      if (campo === 'descricao') { if (valor) corpo.descricao = valor }
-      else corpo[campo] = valor || null
-    }
-
-    const botaoSalvar = event.submitter || event.target.querySelector('button[type="submit"]')
-    botaoSalvar.disabled = true
-    botaoSalvar.textContent = 'Salvando...'
-
-    const resposta = cardapioId
-      ? await chamar(`/cozinha/cardapios/${cardapioId}`, { method: 'PATCH', body: corpo })
-      : await chamar('/cozinha/cardapios', { method: 'POST', body: corpo })
-
-    botaoSalvar.disabled = false
-    botaoSalvar.textContent = 'Salvar cardápio'
-
-    if (resposta.ok) {
-      // Recarrega antes de mostrar a confirmacao: carregarCardapio esconde a mensagem
-      await carregarCardapio()
-      mensagem(el('cardapio-mensagem'), 'success', 'Cardápio salvo.')
-    } else {
-      mensagem(el('cardapio-mensagem'), 'error', resposta.data.mensagem || 'Não foi possível salvar o cardápio.')
-    }
-  })
+  // ---------- RF020: cardápio da semana (módulo próprio) ----------
+  const cardapioSemanal = criarCardapioSemanal({ chamar, mensagem, ocultar })
 
   // ---------- RF021: blocos e vagas ----------
   function atualizarPrevia() {
@@ -323,7 +282,7 @@ function iniciarCozinha({ token, usuario }) {
 
   ;['grade-abertura', 'grade-duracao', 'grade-quantidade'].forEach((id) => el(id).addEventListener('input', atualizarPrevia))
   // Sugere um horario de abertura tipico para cada refeicao (a cozinha pode mudar)
-  const ABERTURA_SUGERIDA = { MERENDA_MANHA: '09:00', ALMOCO: '11:00', MERENDA_TARDE: '15:00' }
+  const ABERTURA_SUGERIDA = { MERENDA_MANHA: '09:00', ALMOCO: '11:00', MERENDA_TARDE: '15:00', JANTAR: '18:00' }
   el('grade-refeicao').addEventListener('change', (event) => {
     el('grade-abertura').value = ABERTURA_SUGERIDA[event.target.value] || el('grade-abertura').value
     atualizarPrevia()

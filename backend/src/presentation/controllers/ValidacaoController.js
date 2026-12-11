@@ -50,6 +50,7 @@ async function paraPortaria(reserva) {
     dataServico: reserva.data_servico,
     refeicao: reserva.refeicao,
     tipoRefeicao: reserva.tipo_refeicao,
+    opcaoVegetariana: reserva.opcao_vegetariana === true,
     viaEncaixe: reserva.via_encaixe,
     aluno: { nome: reserva.aluno_nome },
     bloco: {
@@ -130,7 +131,7 @@ class ValidacaoController {
    */
   async conceder(req, res, next) {
     try {
-      const { data, tipoRefeicao } = req.body;
+      const { data } = req.body;
       const usuarioId = idInteiro(req.body.usuarioId, 'usuarioId');
       const blocoId = idInteiro(req.body.blocoId, 'blocoId');
       const validadoPor = req.usuario.id; // cozinha logada que concede o encaixe
@@ -142,12 +143,12 @@ class ValidacaoController {
       if (!aluno) return res.status(404).json({ status: 'ERRO', mensagem: 'usuarioId informado nao existe.' });
       if (aluno.tipo !== 'ALUNO') throw new RequisicaoInvalidaError('Encaixe so pode ser concedido a usuarios do tipo ALUNO.');
 
-      const cardapio = await cardapioRepository.buscarPorData(data);
-      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
-
       const bloco = await blocoRepository.buscarPorId(blocoId);
       if (!bloco) return res.status(404).json({ status: 'ERRO', mensagem: 'Bloco nao encontrado.' });
       if (!bloco.ativo) return res.status(409).json({ status: 'ERRO', mensagem: 'Este bloco de horario esta desativado.' });
+
+      const cardapio = await cardapioRepository.buscarPorDataTipo(data, bloco.refeicao);
+      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
 
       const reserva = await transacao(async (q) => {
         await reservaRepository.travarUsuario(usuarioId, q);
@@ -159,7 +160,7 @@ class ValidacaoController {
         if (ocupadas >= bloco.capacidade_maxima) throw new ConflitoError('Bloco nao tem vagas sobrando.');
 
         const criada = await reservaRepository.criar({
-          usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, tipoRefeicao, codigoQr: gerarCodigo(), viaEncaixe: true,
+          usuarioId, blocoId: bloco.id, cardapioId: cardapio.id, codigoQr: gerarCodigo(), viaEncaixe: true,
           refeicao: bloco.refeicao,
         }, q);
         await controleFluxoRepository.confirmarCheckIn(criada.id, validadoPor, q);

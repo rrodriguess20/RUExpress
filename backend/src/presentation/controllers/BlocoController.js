@@ -37,26 +37,33 @@ class BlocoController {
     } catch (err) { next(err); }
   }
 
-  /** RF002/RF003/RF017 - grade de blocos com ocupacao calculada para a data informada */
+  /**
+   * RF002/RF003/RF017 - grade de blocos com ocupacao calculada para a data informada.
+   * O aluno (rota publica) so ve as refeicoes ativas; a cozinha ve todas as que tem cardapio.
+   */
   async grade(req, res, next) {
     try {
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
-      if (!cardapio) {
+      const { data } = req.query;
+      if ((await cardapioRepository.listarPorData(data)).length === 0) {
         return res.status(404).json({ status: 'ERRO', mensagem: 'Nao ha cardapio (dia) cadastrado para esta data. Cadastre o cardapio primeiro.' });
       }
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
-      const blocos = (await blocoRepository.listarComOcupacao(cardapio.id)).map((b) => {
-        const janela = janelaDoBloco(b, req.query.data, antecedencia);
-        return { ...b, janela: { estado: janela.estado, abreEm: janela.abreEm } };
-      });
-      res.json({ status: 'OK', data: req.query.data, blocos });
+      const cozinha = req.usuario?.tipo === 'COZINHA';
+      const blocos = (await blocoRepository.listarComOcupacao(data))
+        .filter((b) => cozinha || b.refeicao_ativa)
+        .map((b) => {
+          const janela = janelaDoBloco(b, data, antecedencia);
+          return { ...b, janela: { estado: janela.estado, abreEm: janela.abreEm } };
+        });
+      res.json({ status: 'OK', data, blocos });
     } catch (err) { next(err); }
   }
 
   /** RF011 - estimativa simples de espera a partir da ocupacao atual do bloco */
   async estimarEspera(req, res, next) {
     try {
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
+      const bloco = await blocoRepository.buscarPorId(req.query.blocoId);
+      const cardapio = bloco && await cardapioRepository.buscarPorDataTipo(req.query.data, bloco.refeicao);
       if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
       const ocupadas = await reservaRepository.contarOcupacao(req.query.blocoId, cardapio.id);
       res.json({ status: 'OK', blocoId: Number(req.query.blocoId), minutosEstimados: Math.ceil(ocupadas * 1.5) });
@@ -66,10 +73,11 @@ class BlocoController {
   /** RF018 - vagas sobrando em blocos ja encerrados (candidatas a encaixe) */
   async encaixesDisponiveis(req, res, next) {
     try {
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
-      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      if ((await cardapioRepository.listarPorData(req.query.data)).length === 0) {
+        return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      }
       const antecedencia = await configuracaoService.obterAntecedenciaReservaMinutos();
-      const blocos = await blocoRepository.listarComOcupacao(cardapio.id);
+      const blocos = await blocoRepository.listarComOcupacao(req.query.data);
       const total = blocos
         .filter((b) => janelaDoBloco(b, req.query.data, antecedencia).estado === 'ENCERRADA')
         .reduce((soma, b) => soma + Math.max(b.vagas_restantes, 0), 0);
@@ -77,11 +85,10 @@ class BlocoController {
     } catch (err) { next(err); }
   }
 
-  /** RF022 - zera o dia: remove o cardapio (cascateia reservas e controle_fluxo) */
+  /** RF022 - zera o dia: remove os cardapios de todas as refeicoes (cascateia reservas e controle_fluxo) */
   async zerarDia(req, res, next) {
     try {
-      const cardapio = await cardapioRepository.buscarPorData(req.body.data);
-      if (cardapio) await cardapioRepository.remover(cardapio.id);
+      await cardapioRepository.removerPorData(req.body.data);
       res.json({ status: 'OK', mensagem: 'Dia zerado (cardapio, reservas e check-ins removidos).' });
     } catch (err) { next(err); }
   }
@@ -89,9 +96,10 @@ class BlocoController {
   /** RF023 - indicadores agregados do dia */
   async indicadores(req, res, next) {
     try {
-      const cardapio = await cardapioRepository.buscarPorData(req.query.data);
-      if (!cardapio) return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
-      const indicadores = await reservaRepository.indicadores(cardapio.id);
+      if ((await cardapioRepository.listarPorData(req.query.data)).length === 0) {
+        return res.status(404).json({ status: 'ERRO', mensagem: 'Cardapio (dia) nao encontrado.' });
+      }
+      const indicadores = await reservaRepository.indicadores(req.query.data);
       res.json({ status: 'OK', data: req.query.data, ...indicadores });
     } catch (err) { next(err); }
   }

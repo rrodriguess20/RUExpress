@@ -10,15 +10,15 @@ const service = new CardapioService();
  */
 class CardapioController {
   constructor() {
-    for (const m of ['obter', 'editar', 'listar', 'obterPorId', 'criar', 'substituir', 'atualizar', 'excluir']) {
+    for (const m of ['obter', 'editar', 'listar', 'obterSemana', 'salvarSemana', 'obterPorId', 'criar', 'substituir', 'atualizar', 'excluir']) {
       this[m] = this[m].bind(this);
     }
   }
 
-  /** RF001 - cardapio de uma data (aluno) */
+  /** RF001 - cardapios de uma data (aluno): ?data=[&tipoRefeicao=] */
   async obter(req, res, next) {
     try {
-      res.json({ status: 'OK', cardapio: await service.obterPorData(req.query.data) });
+      res.json({ status: 'OK', ...(await service.obterPorData(req.query.data, req.query.tipoRefeicao)) });
     } catch (err) { next(err); }
   }
 
@@ -33,8 +33,24 @@ class CardapioController {
   /** READ lista: GET /cardapios?de=&ate=&pagina=&limite=&ordem= */
   async listar(req, res, next) {
     try {
-      const resultado = await service.listar(req.query);
+      // Sem usuario = rota do aluno: so as refeicoes ativas. A cozinha ve tudo, inclusive o historico.
+      const resultado = await service.listar(req.query, { somenteAtivas: req.usuario?.tipo !== 'COZINHA' });
       res.json({ status: 'OK', ...resultado });
+    } catch (err) { next(err); }
+  }
+
+  /** Grade semanal: GET /cardapios/semana?dataInicio= */
+  async obterSemana(req, res, next) {
+    try {
+      res.json({ status: 'OK', ...(await service.obterSemana(req.query.dataInicio)) });
+    } catch (err) { next(err); }
+  }
+
+  /** Salva a semana inteira: POST /cardapios/semana */
+  async salvarSemana(req, res, next) {
+    try {
+      const resultado = await service.salvarSemana(req.body ?? {});
+      res.json({ status: 'OK', mensagem: 'Cardapio da semana salvo.', ...resultado });
     } catch (err) { next(err); }
   }
 

@@ -178,6 +178,7 @@ function iniciarPainel(sessao) {
       const linhas = [
         ['Aluno', reserva.aluno.nome],
         ['Refeição', nomeRefeicao(reserva.refeicao)],
+        ...(reserva.opcaoVegetariana ? [['Opção', 'Vegetariana']] : []),
         ['Bloco', `${reserva.bloco.titulo} (${reserva.bloco.horarioInicio.slice(0, 5)} - ${reserva.bloco.horarioFim.slice(0, 5)})`],
         ['Dia', formatarData(reserva.dataServico)],
         ['Código', reserva.codigo]

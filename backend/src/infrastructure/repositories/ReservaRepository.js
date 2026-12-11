@@ -16,7 +16,7 @@ class ReservaRepository {
     const itens = await query(
       `SELECT r.id, r.codigo_qr, r.status, r.tipo_refeicao, r.via_encaixe,
               c.data AS data_servico, c.descricao, c.prato_principal, c.acompanhamento,
-              c.bebida, c.opcao_vegetariana, r.refeicao,
+              c.bebida, c.opcao_vegetariana, r.refeicao, r.opcao_vegetariana AS vegetariana,
               b.titulo AS bloco_titulo, b.horario_inicio, b.horario_fim,
               cf.check_in
          FROM reservas r
@@ -53,7 +53,7 @@ class ReservaRepository {
          ${where}`;
     const total = await query(`SELECT COUNT(*) AS total ${base}`, params);
     const itens = await query(
-      `SELECT r.id, r.codigo_qr, r.status, r.tipo_refeicao, r.via_encaixe, r.refeicao,
+      `SELECT r.id, r.codigo_qr, r.status, r.tipo_refeicao, r.via_encaixe, r.refeicao, r.opcao_vegetariana AS vegetariana,
               c.data AS data_servico, u.id AS usuario_id, u.nome AS aluno_nome, u.email AS aluno_email,
               b.id AS bloco_id, b.titulo AS bloco_titulo, b.horario_inicio, b.horario_fim,
               cf.check_in
@@ -100,13 +100,15 @@ class ReservaRepository {
     return r.rows[0] || null;
   }
 
-  /** Todas as reservas ativas do usuario num dia (uma por refeicao), pela ordem dos horarios */
-  async listarAtivasDoUsuarioNoDia(usuarioId, cardapioId) {
+  /** Todas as reservas ativas do usuario numa data (uma por refeicao), pela ordem dos horarios */
+  async listarAtivasDoUsuarioNaData(usuarioId, data) {
     const r = await query(
-      `SELECT r.* FROM reservas r JOIN blocos_horario b ON b.id = r.bloco_id
-        WHERE r.usuario_id = $1 AND r.cardapio_id = $2 AND r.status IN ('CONFIRMADA', 'UTILIZADA')
+      `SELECT r.* FROM reservas r
+         JOIN blocos_horario b ON b.id = r.bloco_id
+         JOIN cardapios c ON c.id = r.cardapio_id
+        WHERE r.usuario_id = $1 AND c.data = $2 AND r.status IN ('CONFIRMADA', 'UTILIZADA')
         ORDER BY b.horario_inicio`,
-      [usuarioId, cardapioId]
+      [usuarioId, data]
     );
     return r.rows;
   }
@@ -121,11 +123,12 @@ class ReservaRepository {
   }
 
   /** RF004/RF007/RF019 */
-  async criar({ usuarioId, blocoId, cardapioId, tipoRefeicao, codigoQr, viaEncaixe = false, refeicao }, q = query) {
+  async criar({ usuarioId, blocoId, cardapioId, codigoQr, viaEncaixe = false, refeicao, opcaoVegetariana = false }, q = query) {
+    // tipo_refeicao acompanha a refeicao do cardapio/bloco
     const r = await q(
-      `INSERT INTO reservas (usuario_id, bloco_id, cardapio_id, tipo_refeicao, codigo_qr, via_encaixe, refeicao)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [usuarioId, blocoId, cardapioId, tipoRefeicao, codigoQr, viaEncaixe, refeicao]
+      `INSERT INTO reservas (usuario_id, bloco_id, cardapio_id, tipo_refeicao, codigo_qr, via_encaixe, refeicao, opcao_vegetariana)
+       VALUES ($1,$2,$3,$4,$5,$6,$4,$7) RETURNING *`,
+      [usuarioId, blocoId, cardapioId, refeicao, codigoQr, viaEncaixe, opcaoVegetariana]
     );
     return r.rows[0];
   }
@@ -180,41 +183,34 @@ class ReservaRepository {
     return r.rows[0];
   }
 
-  /** RF023 - indicadores agregados de um cardapio (dia) */
-  async indicadores(cardapioId) {
+  /** RF023 - indicadores agregados do dia (todas as refeicoes), no total e por refeicao */
+  async indicadores(data) {
     const r = await query(
-      `SELECT
-          COUNT(*) FILTER (WHERE status IN ('CONFIRMADA', 'UTILIZADA')) AS total_reservado,
-          COUNT(*) FILTER (WHERE via_encaixe = true AND status IN ('CONFIRMADA', 'UTILIZADA')) AS total_encaixes
-       FROM reservas WHERE cardapio_id = $1`,
-      [cardapioId]
-    );
-    const checkins = await query(
-      `SELECT COUNT(*) AS total FROM controle_fluxo cf
-         JOIN reservas r ON r.id = cf.reserva_id
-        WHERE r.cardapio_id = $1 AND cf.check_in IS NOT NULL`,
-      [cardapioId]
-    );
-    // Os mesmos numeros separados por refeicao (so as refeicoes com reservas no dia)
-    const porRefeicao = await query(
       `SELECT r.refeicao,
               COUNT(*) FILTER (WHERE r.status IN ('CONFIRMADA', 'UTILIZADA')) AS total_reservado,
               COUNT(*) FILTER (WHERE r.via_encaixe = true AND r.status IN ('CONFIRMADA', 'UTILIZADA')) AS total_encaixes,
+              COUNT(*) FILTER (WHERE r.opcao_vegetariana AND r.status IN ('CONFIRMADA', 'UTILIZADA')) AS total_vegetarianas,
               COUNT(cf.check_in) AS total_entradas
-         FROM reservas r LEFT JOIN controle_fluxo cf ON cf.reserva_id = r.id
-        WHERE r.cardapio_id = $1
+         FROM reservas r
+         JOIN cardapios c ON c.id = r.cardapio_id
+         LEFT JOIN controle_fluxo cf ON cf.reserva_id = r.id
+        WHERE c.data = $1
         GROUP BY r.refeicao`,
-      [cardapioId]
+      [data]
     );
+    const porRefeicao = Object.fromEntries(r.rows.map((x) => [x.refeicao, {
+      totalReservado: Number(x.total_reservado),
+      totalEncaixes: Number(x.total_encaixes),
+      totalVegetarianas: Number(x.total_vegetarianas),
+      totalConfirmadoEntrada: Number(x.total_entradas),
+    }]));
+    const somar = (campo) => Object.values(porRefeicao).reduce((soma, x) => soma + x[campo], 0);
     return {
-      totalReservado: Number(r.rows[0].total_reservado),
-      totalEncaixes: Number(r.rows[0].total_encaixes),
-      totalConfirmadoEntrada: Number(checkins.rows[0].total),
-      porRefeicao: Object.fromEntries(porRefeicao.rows.map((x) => [x.refeicao, {
-        totalReservado: Number(x.total_reservado),
-        totalEncaixes: Number(x.total_encaixes),
-        totalConfirmadoEntrada: Number(x.total_entradas),
-      }])),
+      totalReservado: somar('totalReservado'),
+      totalEncaixes: somar('totalEncaixes'),
+      totalVegetarianas: somar('totalVegetarianas'),
+      totalConfirmadoEntrada: somar('totalConfirmadoEntrada'),
+      porRefeicao,
     };
   }
 }

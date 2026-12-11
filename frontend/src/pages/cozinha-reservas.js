@@ -115,7 +115,7 @@ async function iniciar() {
       const linha = document.createElement('tr')
       linha.appendChild(celula(formatarData(r.data_servico)))
       linha.appendChild(celula(r.aluno_nome))
-      linha.appendChild(celula(nomeRefeicao(r.refeicao)))
+      linha.appendChild(celula(r.vegetariana ? `${nomeRefeicao(r.refeicao)} · vegetariana` : nomeRefeicao(r.refeicao)))
       linha.appendChild(celula(`${r.bloco_titulo} · ${hora(r.horario_inicio)} – ${hora(r.horario_fim)}`))
 
       const tdStatus = document.createElement('td')

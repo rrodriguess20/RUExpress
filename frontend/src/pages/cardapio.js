@@ -1,7 +1,7 @@
 import '../style.css'
 import '../styles/home.css'
 import '../styles/refeicoes.css'
-import { api, clearSession, toApiDate } from '../services/api.js'
+import { api, clearSession, toApiDate, nomeRefeicao } from '../services/api.js'
 import { exigirSessao, ligarBotoesSair } from '../services/sessao.js'
 
 async function iniciar() {
@@ -56,34 +56,44 @@ function mostrarCardapio({ token }) {
       return
     }
 
-    const c = data.cardapio
+    // Uma secao por refeicao ativa do dia, na ordem em que acontecem
+    for (const c of data.cardapios) conteudo.append(...secaoDaRefeicao(c))
+  }
 
-    if (c.descricao) {
-      const p = document.createElement('p')
-      p.className = 'cardapio-descricao'
-      p.textContent = c.descricao
-      conteudo.appendChild(p)
-    }
+  function secaoDaRefeicao(c) {
+    const titulo = document.createElement('h2')
+    titulo.className = 'refeicao-titulo'
+    titulo.textContent = nomeRefeicao(c.tipo_refeicao)
+    const partes = [titulo]
 
     const itens = [
       ['Prato principal', c.prato_principal],
       ['Acompanhamento', c.acompanhamento],
       ['Bebida', c.bebida]
     ]
-    for (const [rotulo, valor] of itens) {
-      if (valor) conteudo.appendChild(item(rotulo, valor))
-    }
-
-    if (c.opcao_vegetariana) {
-      conteudo.appendChild(item('Opção vegetariana', c.opcao_vegetariana, true))
-    }
-
-    if (conteudo.children.length === 0) {
+    // A descricao montada automaticamente so repetiria os itens abaixo
+    if (c.descricao && !/^(Prato principal|Acompanhamento|Bebida|Opcao vegetariana):/.test(c.descricao)) {
       const p = document.createElement('p')
-      p.className = 'refeicoes-vazio'
-      p.textContent = 'O cardápio de hoje ainda não foi detalhado.'
-      conteudo.appendChild(p)
+      p.className = 'cardapio-descricao'
+      p.textContent = c.descricao
+      partes.push(p)
     }
+    for (const [rotulo, valor] of itens) {
+      if (valor) partes.push(item(rotulo, valor))
+    }
+
+    if (c.tem_opcao_vegetariana) {
+      const linha = document.createElement('div')
+      linha.className = 'linha-vegetariana'
+      const tag = document.createElement('span')
+      tag.className = 'tag-vegetariana'
+      tag.textContent = 'Opção vegetariana'
+      const prato = document.createElement('strong')
+      prato.textContent = c.prato_vegetariano
+      linha.append(tag, prato)
+      partes.push(linha)
+    }
+    return partes
   }
 
   carregar()

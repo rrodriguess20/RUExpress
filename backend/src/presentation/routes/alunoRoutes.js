@@ -14,7 +14,7 @@ function alunoRoutes({ cardapioController, blocoController, reservaController })
 
   // Reservas: exigem login de ALUNO; o usuario da reserva e sempre o do token
   const soAluno = [autenticar, exigirTipo('ALUNO')];
-  router.post('/reservas', soAluno, validar({ body: ['data', 'blocoId', 'tipoRefeicao'] }), reservaController.reservar); // RF004-RF007
+  router.post('/reservas', soAluno, validar({ body: ['data', 'blocoId'] }), reservaController.reservar); // RF004-RF007
   router.get('/reservas/minha', soAluno, validar({ query: ['data'] }), reservaController.minhaReserva);                // RF007/RF008 (passe com QR Code; ?refeicao=)
   router.get('/reservas/minhas', soAluno, validar({ query: ['data'] }), reservaController.minhasReservas);             // passes do dia, um por refeicao
   router.get('/reservas/historico', soAluno, reservaController.historico);                                           // historico de refeicoes anteriores

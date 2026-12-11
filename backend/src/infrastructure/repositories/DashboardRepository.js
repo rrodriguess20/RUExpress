@@ -41,16 +41,14 @@ class DashboardRepository {
 
   /**
    * RF017/RF018 - metricas por bloco de horario. Os blocos sao modelos que valem todo dia, entao a
-   * capacidade do periodo = capacidade_maxima x dias com cardapio. Entram os blocos ativos e os
+   * capacidade do periodo = capacidade_maxima x dias com cardapio da refeicao do bloco. Entram os blocos ativos e os
    * desativados que tiveram reservas no periodo.
    */
   async porBloco(dataInicio, dataFim) {
     const r = await query(
-      `WITH dias AS (
-         SELECT COUNT(*)::int AS total FROM cardapios WHERE data BETWEEN $1 AND $2
-       )
-       SELECT b.id AS bloco_id, b.titulo, b.horario_inicio::text, b.horario_fim::text, b.ativo,
-              (b.capacidade_maxima * (SELECT total FROM dias))::int AS capacidade_total,
+      `SELECT b.id AS bloco_id, b.titulo, b.horario_inicio::text, b.horario_fim::text, b.ativo,
+              (b.capacidade_maxima * (SELECT COUNT(*) FROM cardapios d
+                 WHERE d.tipo_refeicao = b.refeicao AND d.data BETWEEN $1 AND $2))::int AS capacidade_total,
               ${METRICAS}
          FROM blocos_horario b
          LEFT JOIN (reservas r JOIN cardapios c ON c.id = r.cardapio_id AND c.data BETWEEN $1 AND $2)

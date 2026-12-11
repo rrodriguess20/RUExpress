@@ -1,0 +1,117 @@
+/* ---------- Configuracao das refeicoes e grade semanal (aba Cardapio) ---------- */
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.interruptor input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green-dark);
+}
+
+.config-refeicoes-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.semana-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.semana-titulo {
+  margin: 12px 0;
+  color: var(--green-dark);
+  font-weight: bold;
+}
+
+.semana-dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.semana-dia {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.semana-dia small {
+  color: var(--text-muted);
+}
+
+.semana-dia.selecionado {
+  border-color: var(--green-dark);
+  background: var(--green-dark);
+  color: var(--white);
+}
+
+.semana-dia.selecionado small {
+  color: var(--white);
+}
+
+.semana-refeicoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.semana-refeicao {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--yellow);
+  border-radius: 10px;
+}
+
+.semana-refeicao legend {
+  padding: 0 6px;
+  color: var(--green-dark);
+  font-weight: bold;
+}
+
+.semana-campo {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: var(--green-dark);
+}
+
+.semana-campo[hidden] {
+  display: none;
+}
+
+.semana-campo input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--text-dark);
+}
+
+.semana-acoes {
+  display: grid;
+  gap: 8px;
+}

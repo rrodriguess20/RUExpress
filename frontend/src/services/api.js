@@ -61,7 +61,8 @@ export async function api(path, { method = 'GET', body, token } = {}) {
 export const REFEICOES = [
   { id: 'MERENDA_MANHA', nome: 'Merenda da manhã' },
   { id: 'ALMOCO', nome: 'Almoço' },
-  { id: 'MERENDA_TARDE', nome: 'Merenda da tarde' }
+  { id: 'MERENDA_TARDE', nome: 'Merenda da tarde' },
+  { id: 'JANTAR', nome: 'Janta' }
 ]
 
 /** Nome de exibicao de uma refeicao ('ALMOCO' -> 'Almoço') */

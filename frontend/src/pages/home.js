@@ -20,6 +20,7 @@ const todayApi = toApiDate(today)
 // Passes (reservas ativas de hoje, uma por refeicao) e blocos do dia, carregados da API
 let passes = []
 let blocosHoje = []
+let cardapiosHoje = []
 let token = null
 
 function formatarHora(isoTime) {
@@ -37,12 +38,29 @@ function mostrarMensagem(tipo, texto) {
   reservaMensagem.hidden = false
 }
 
+/** Linha com a tag verde de opcao vegetariana */
+function linhaVegetariana(texto) {
+  const linha = document.createElement('div')
+  linha.className = 'linha-vegetariana'
+  const tag = document.createElement('span')
+  tag.className = 'tag-vegetariana'
+  tag.textContent = 'Opção vegetariana'
+  const detalhe = document.createElement('span')
+  detalhe.textContent = texto
+  linha.append(tag, detalhe)
+  return linha
+}
+
 /** Cartao de uma refeicao reservada: passe (QR), reagendar e cancelar */
 function cartaoReservada(passe) {
   const cartao = tplReservada.content.firstElementChild.cloneNode(true)
   cartao.dataset.refeicao = passe.refeicao
   const nome = nomeRefeicao(passe.refeicao)
   cartao.querySelector('.reserva-horario').textContent = horario(passe.bloco)
+  if (passe.reserva.opcao_vegetariana) {
+    const prato = cardapiosHoje.find((c) => c.tipo_refeicao === passe.refeicao)?.prato_vegetariano
+    cartao.querySelector('h3').insertAdjacentElement('afterend', linhaVegetariana(prato ? `você escolheu: ${prato}` : 'escolhida por você'))
+  }
 
   if (passe.entradaRegistrada) {
     // Refeicao ja utilizada: sem QR, sem cancelar nem reagendar
@@ -65,6 +83,10 @@ function cartaoLivre(refeicao, blocos) {
   const cartao = tplLivre.content.firstElementChild.cloneNode(true)
   cartao.dataset.refeicao = refeicao.id
   cartao.querySelector('h3').textContent = refeicao.nome
+  const cardapio = cardapiosHoje.find((c) => c.tipo_refeicao === refeicao.id)
+  if (cardapio?.tem_opcao_vegetariana) {
+    cartao.querySelector('h3').insertAdjacentElement('afterend', linhaVegetariana(cardapio.prato_vegetariano))
+  }
   const abertos = blocos.filter((b) => b.janela.estado === 'ABERTA' && b.vagas_restantes > 0)
   const botao = cartao.querySelector('.agendar-botao')
   const texto = cartao.querySelector('.livre-texto')
@@ -100,10 +122,12 @@ function renderRefeicoes() {
 }
 
 async function carregarReservas() {
-  const [minhas, grade] = await Promise.all([
+  const [minhas, grade, cardapio] = await Promise.all([
     api(`/aluno/reservas/minhas?data=${todayApi}`, { token }),
-    api(`/aluno/blocos?data=${todayApi}`)
+    api(`/aluno/blocos?data=${todayApi}`),
+    api(`/aluno/cardapio?data=${todayApi}`)
   ])
+  cardapiosHoje = cardapio.ok ? cardapio.data.cardapios : []
   passes = minhas.ok ? minhas.data.reservas : []
   // 404 = sem cardapio hoje (normal): nenhuma refeicao para mostrar
   blocosHoje = grade.ok ? grade.data.blocos : []

@@ -23,6 +23,16 @@ let refeicaoAtual = REFEICOES.some((r) => r.id === refeicaoDaUrl) ? refeicaoDaUr
 let blocosDoDia = []
 let minhasReservas = []
 const mealTabs = document.querySelector('#meal-tabs')
+const vegOpcao = document.querySelector('#veg-opcao')
+const vegPrato = document.querySelector('#veg-prato')
+const vegCheck = document.querySelector('#veg-check')
+const vegQuero = document.querySelector('#veg-quero')
+
+/** Refeicoes oferecidas no dia escolhido: as que tem horarios (ou ja uma reserva do aluno) */
+function refeicoesDoDia() {
+  return REFEICOES.filter((r) =>
+    blocosDoDia.some((b) => b.refeicao === r.id) || minhasReservas.some((p) => p.refeicao === r.id))
+}
 
 const hoje = new Date()
 scheduleDay.value = toApiDate(hoje)
@@ -61,7 +71,7 @@ function situacaoDoBloco(bloco) {
 /** Abas das refeicoes; as que ja tem reserva do aluno mostram um ✓ */
 function renderAbas() {
   mealTabs.innerHTML = ''
-  for (const refeicao of REFEICOES) {
+  for (const refeicao of refeicoesDoDia()) {
     const aba = document.createElement('button')
     aba.type = 'button'
     aba.className = `meal-tab${refeicao.id === refeicaoAtual ? ' selected' : ''}`
@@ -85,6 +95,8 @@ function renderGrade() {
   selectedTime.textContent = 'Nenhum horário selecionado'
   confirmButton.disabled = true
   hideMessage()
+  vegOpcao.hidden = true
+  vegQuero.checked = false
 
   const blocos = blocosDoDia.filter((b) => b.refeicao === refeicaoAtual)
   if (blocos.length === 0) {
@@ -99,6 +111,13 @@ function renderGrade() {
     const inicio = formatarHora(reservaDaRefeicao.bloco.horario_inicio)
     const fim = formatarHora(reservaDaRefeicao.bloco.horario_fim)
     showMessage('info', `Você já reservou ${nomeRefeicao(refeicaoAtual).toLowerCase()} neste dia (${inicio} - ${fim}). Para mudar o horário, use "Reagendar" na tela inicial.`)
+  }
+
+  // O cardapio e por refeicao: a opcao vegetariana vale para todos os horarios dela
+  if (blocos[0].tem_opcao_vegetariana) {
+    vegOpcao.hidden = false
+    vegPrato.textContent = blocos[0].prato_vegetariano
+    vegCheck.hidden = Boolean(reservaDaRefeicao)
   }
 
   for (const bloco of blocos) {
@@ -143,6 +162,7 @@ async function carregarGrade(apiDate) {
     blocosDoDia = []
     minhasReservas = []
     renderAbas()
+    vegOpcao.hidden = true
     timeGrid.innerHTML = ''
     selectedTime.textContent = 'Nenhum horário selecionado'
     confirmButton.disabled = true
@@ -152,11 +172,11 @@ async function carregarGrade(apiDate) {
   blocosDoDia = grade.data.blocos
   minhasReservas = minhas.ok ? minhas.data.reservas : []
 
-  // Sem refeicao escolhida: a primeira do dia que tem horarios e ainda nao foi reservada
-  if (!refeicaoAtual) {
-    const livre = REFEICOES.find((r) =>
-      blocosDoDia.some((b) => b.refeicao === r.id) && !minhasReservas.some((p) => p.refeicao === r.id))
-    refeicaoAtual = (livre || REFEICOES.find((r) => blocosDoDia.some((b) => b.refeicao === r.id)) || REFEICOES[1]).id
+  // Sem refeicao escolhida (ou ela nao e servida neste dia): a primeira ainda nao reservada
+  const doDia = refeicoesDoDia()
+  if (!doDia.some((r) => r.id === refeicaoAtual)) {
+    const livre = doDia.find((r) => !minhasReservas.some((p) => p.refeicao === r.id))
+    refeicaoAtual = (livre || doDia[0] || REFEICOES[1]).id
   }
   renderAbas()
   renderGrade()
@@ -181,7 +201,8 @@ confirmButton.addEventListener('click', async () => {
     body: {
       data: scheduleDay.value,
       blocoId: Number(selectedSlot.dataset.id),
-      tipoRefeicao: 'padrao'
+      tipoRefeicao: refeicaoAtual,
+      opcaoVegetariana: !vegOpcao.hidden && vegQuero.checked
     }
   })
 
