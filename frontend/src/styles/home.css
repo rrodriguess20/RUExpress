@@ -305,7 +305,7 @@ body {
   left: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--white);
   border-top: 1px solid #e0e3dc;
   box-shadow: 0 -5px 25px rgba(31, 42, 22, 0.06);
